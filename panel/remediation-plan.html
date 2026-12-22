@@ -16,6 +16,7 @@
 <script src="vendor/findings-inbox.js" defer></script>
 <script src="vendor/finding-dossier.js" defer></script>
 <script src="vendor/export.js" defer></script>
+<script src="vendor/remediation.js" defer></script>
 <script src="vendor/panel-live.js" defer></script>
 <script src="vendor/splash.js" defer></script>
 <style>
@@ -120,15 +121,12 @@
 <div id="remplan-scans-cards" class="grid grid-cols-1 lg:grid-cols-2 gap-lg pb-lg"></div>
 </section>
 <section id="remplan-detail-view" class="flex flex-col gap-md" hidden>
-<div>
-<a href="remediation-plan.html" class="inline-flex items-center gap-xs font-body-sm text-primary hover:underline mb-xs"><i data-lucide="arrow-left" class="icon-sm"></i><span data-i18n="scan.back">Volver a análisis</span></a>
-<h2 id="remplan-detail-title" class="font-headline-lg text-headline-lg text-on-surface tracking-tight truncate">Plan</h2>
-<p id="remplan-detail-subtitle" class="font-body-md text-on-surface-variant mt-xs">—</p>
-</div>
-<div id="remplan-kpi" class="glass-panel rounded-xl p-md font-body-md text-on-surface-variant"><span data-i18n="remplan.openLabel">Pendientes de remediación</span>: <strong id="remplan-open-count">0</strong></div>
-<div id="remplan-stats" class="grid grid-cols-2 md:grid-cols-5 gap-md"></div>
-<h3 class="font-headline-md text-headline-md text-on-surface" data-i18n="report.findings">Hallazgos del análisis</h3>
-<div id="remplan-findings" class="flex flex-col gap-md"></div>
+<div class="ds-title"><div>
+<a href="remediation-plan.html" class="ds-back"><i data-lucide="arrow-left"></i><span data-i18n="scan.back">Volver a análisis</span></a>
+<h1 id="remplan-detail-title">Plan de remediación</h1>
+<p id="remplan-detail-subtitle">—</p>
+</div></div>
+<div id="remplan-tasks" class="ds-stack"></div>
 </section>
 </div>
 </main>

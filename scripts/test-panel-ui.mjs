@@ -102,7 +102,7 @@ const server = http.createServer((q, r) => {
   if (scenario === "empty" && p === "/engagements/list") return json({ engagements: [] });
   if (scenario === "empty" && (p === "/engagements/findings" || p === "/findings/list")) return json({ findings: [] });
   if (p === "/engagements/list") return json({ engagements: [{ id: "eng-1", engagement_dir: "eng-1", name: "Lab", target: "https://lab.test", scope: "web", status: "done", findings_count: FINDINGS.length, active: false, created_at: now - 7200 }] });
-  if (p === "/engagements/findings" || p === "/findings/list") return json({ findings: FINDINGS });
+  if (p === "/engagements/findings" || p === "/findings/list") return json({ findings: scenario === "late" ? FINDINGS.map((f) => ({ ...f, created_at: now - 40 * 86400 })) : FINDINGS });
   const f = join(panel, p === "/" ? "index.html" : p);
   if (!f.startsWith(panel) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { "content-type": TYPES[f.split(".").pop()] || "text/plain" });
@@ -275,6 +275,42 @@ try {
     check((await s.page.locator("#dash-title").innerText()) === "Todavía no has auditado nada" && !(await s.page.locator("#dash-body").isVisible()), "sin datos, el inicio invita a lanzar el primero");
     scenario = "";
     check(!s.errors.length, "sin errores de JavaScript en inicio, hallazgos y escaneo " + s.errors.slice(0, 2));
+    await s.ctx.close();
+  }
+
+  {
+    const s = await open();
+    await s.go("remediation-plan.html?scan=eng-1", 900);
+    const sum = () => s.page.evaluate(() => [...document.querySelectorAll("[data-sum] dd b")].map((b) => b.innerText).join());
+    check(await s.page.locator(".fx-task").count() === 4 && (await sum()).startsWith("4,0,"), "plan: una tarea por hallazgo abierto y los informativos fuera " + await sum());
+    const first = s.page.locator(".fx-task").first();
+    check(await first.getAttribute("data-sev") === "critical" && await first.evaluate((e) => e.open), "plan: lo que vence antes va primero y abierto");
+    const marks = await s.page.locator("[data-day]").count();
+    for (const box of await first.locator("input").all()) await box.check();
+    check((await sum()).startsWith("3,0,") && await first.locator("[data-ready]").isVisible(), "plan: con todos los pasos hechos la tarea pasa a lista para comprobar");
+    check(await s.page.locator("[data-day]").count() === marks - 1 || marks === 0, "calendario: el plazo de una tarea lista se quita");
+    await s.go("finding-detail.html?id=F-001&scan=eng-1", 900);
+    check(await s.page.locator("#fx-plan input:not(:checked)").count() === 0, "ficha: los pasos marcados en el plan salen marcados");
+    await s.page.locator("#fx-plan input").first().uncheck();
+    check(await s.page.locator("#fx-plan [data-ready]").isHidden(), "ficha: al desmarcar un paso deja de estar lista");
+    await s.go("remediation-detail.html?finding=F-002&scan=eng-1", 1300);
+    check(/finding-detail\.html\?finding=F-002&scan=eng-1#fx-plan$/.test(s.page.url()) && await s.page.evaluate(() => document.activeElement.id === "fx-plan"), "los enlaces antiguos de remediación acaban en el plan de la ficha");
+    await s.go("finding-detail.html?id=F-005&scan=eng-1", 700);
+    check(await s.page.locator(".fx-due").count() === 0, "ficha: un informativo no tiene plazo");
+    scenario = "late";
+    await s.go("remediation-plan.html?scan=eng-1", 900);
+    check((await sum()).split(",")[1] === "3", "plan: a los 40 días vencen crítico, alto y medio, pero no bajo " + await sum());
+    await s.page.locator('[data-kind="late"]').click();
+    check(await s.page.locator(".fx-task").count() === 3 && await s.page.locator('.fx-due[data-due="late"]').count() === 3, "plan: el filtro «Fuera de plazo» deja solo las vencidas");
+    await s.page.locator('[data-kind="open"]').click();
+    await s.page.locator("[data-day]").first().click();
+    const n = await s.page.locator(".fx-task").count();
+    check(n > 0 && n < 4 && await s.page.evaluate(() => document.activeElement.hasAttribute("data-day")), "calendario: un día deja solo lo que vence entonces y conserva el foco");
+    scenario = "";
+    await s.go("kill-chain.html?scan=eng-1", 900);
+    const kc = await s.page.evaluate(() => ({ steps: document.querySelectorAll("#killchain-strip li").length, on: document.querySelectorAll("#killchain-strip [data-sev]").length, groups: document.querySelectorAll("#killchain-narrative section").length, cards: document.querySelectorAll("#killchain-narrative .fc").length }));
+    check(kc.steps === 7 && kc.on === kc.groups && kc.cards === 5, "kill chain: siete fases, solo se detallan las que tienen hallazgos " + JSON.stringify(kc));
+    check(!s.errors.length, "sin errores de JavaScript en ficha, plan y kill chain " + s.errors.slice(0, 2));
     await s.ctx.close();
   }
 

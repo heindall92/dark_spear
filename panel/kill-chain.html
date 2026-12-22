@@ -119,29 +119,25 @@
 <div id="killchain-scans-cards" class="grid grid-cols-1 lg:grid-cols-2 gap-lg pb-lg"></div>
 </section>
 <section id="killchain-detail-view" class="flex flex-col gap-lg" hidden>
+<div class="ds-title">
 <div>
-<a href="kill-chain.html" class="inline-flex items-center gap-xs font-body-sm text-primary hover:underline mb-xs"><i data-lucide="arrow-left" class="icon-sm"></i><span data-i18n="scan.back">Volver a análisis</span></a>
-<h2 id="killchain-detail-title" class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Análisis Kill Chain</h2>
-<p id="killchain-detail-subtitle" class="font-body-md text-on-surface-variant mt-xs">—</p>
+<a href="kill-chain.html" class="ds-back"><i data-lucide="arrow-left"></i><span data-i18n="scan.back">Volver a análisis</span></a>
+<h1 id="killchain-detail-title">Análisis Kill Chain</h1>
+<p id="killchain-detail-subtitle">—</p>
 </div>
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
-<div class="lg:col-span-2 flex flex-col gap-lg">
-<div class="glass-panel rounded-xl p-lg">
-<h3 class="font-headline-md text-on-surface mb-md flex items-center gap-sm"><i data-lucide="route" class="text-primary"></i><span data-i18n="killchain.narrative">Narrativa del ataque</span></h3>
-<div id="killchain-narrative" class="relative border-l-2 border-outline-variant/30 ml-sm pl-gutter space-y-lg"></div>
+<div class="fx-act">
+<a id="killchain-graph" class="ds-btn" href="attack-graph.html"><i data-lucide="share-2"></i><span data-i18n="killchain.viewGraph">Ver grafo de ataque</span></a>
+<a id="killchain-crit" class="ds-btn main" href="critical-findings.html"><i data-lucide="triangle-alert"></i><span data-i18n="killchain.mitigate">Ver críticos y altos</span></a>
 </div>
-<div class="glass-panel rounded-xl p-lg">
-<div class="flex items-center justify-between gap-md mb-md">
-<h3 class="font-headline-md text-on-surface flex items-center gap-sm"><i data-lucide="grid-3x3" class="text-tertiary"></i><span data-i18n="killchain.mitre">Matriz MITRE ATT&amp;CK</span></h3>
-<span id="killchain-mitre-count" class="font-body-sm text-on-surface-variant"></span>
 </div>
+<div class="ds-card">
+<ol id="killchain-strip" class="kc-strip"></ol>
+<p class="ds-sub" data-i18n="killchain.contextBody">Hasta dónde llega lo encontrado en este análisis. No describe un incidente real.</p>
+</div>
+<div id="killchain-narrative" class="ds-stack"></div>
+<div class="ds-card">
+<header><h2 data-i18n="killchain.mitre">Técnicas MITRE ATT&amp;CK</h2><span id="killchain-mitre-count" class="ds-sub"></span></header>
 <div id="killchain-mitre"></div>
-</div>
-</div>
-<div class="flex flex-col gap-lg">
-<div id="killchain-impact" class="glass-panel rounded-xl p-lg"></div>
-<div id="killchain-context" class="glass-panel rounded-xl p-lg"></div>
-</div>
 </div>
 </section>
 </div>

@@ -190,6 +190,7 @@ Los scripts reevalúan heurísticas tras cada sonda (igual que el motor en produ
 
 - Inicio que dice qué toca hacer: hallazgos urgentes, escaneo en marcha, reparto por severidad y ritmo de cierre a 7, 30 o 90 días
 - Escaneos, vulnerabilidades y hallazgos críticos en tarjetas, con filtro por severidad y buscador
+- Ficha de hallazgo y plan de remediación con pasos que se marcan y calendario de plazos según la severidad. Lo marcado se guarda en el navegador y no cambia el estado del hallazgo en el motor
 - Sesión en vivo, nuevo escaneo con resumen antes de lanzar, aprobación de herramientas peligrosas
 - Playbook determinista (60+ sondas, sin LLM) + agente ReAct con LLM, seleccionables por engagement
 - Reporting (JSON / HTML) e informe integral con portada de organización/auditor (Ajustes → Perfil), una ficha por hallazgo con evidencia en estilo terminal, KPIs por severidad, causa raíz y controles observados
@@ -241,7 +242,8 @@ dark_spear/
 │       ├── export.js               Exportación HTML / PDF / JSON / CSV
 │       ├── i18n.js                 Textos ES/EN
 │       ├── panel-live.js           Lógica de la consola
-│       ├── finding-dossier.js      Ficha de hallazgo
+│       ├── finding-dossier.js      Contenido de cada hallazgo (CVSS, normas, pasos)
+│       ├── remediation.js          Ficha de hallazgo, plan y calendario de plazos
 │       └── engine/js/              ⟲ copia sincronizada de backend/js/
 │                                    (scripts/sync-engine-js.py)
 │

@@ -143,8 +143,8 @@
 <span id="ad-sync-label">—</span>
 </div>
 </div>
-<div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-md">
-<div class="min-w-0 flex-1 flex flex-col gap-xs max-w-3xl">
+<div class="ds-title">
+<div class="fx-lead">
 <div class="flex items-center gap-sm flex-wrap">
 <h2 class="font-headline-xl text-headline-xl text-on-surface tracking-tight" data-i18n="ad.detailTitle">Active Directory &amp; Dominio</h2>
 <span id="ad-risk-badge" class="hidden bg-error-container text-on-error-container font-label-md text-label-md px-sm py-0.5 rounded-full uppercase tracking-wider" data-i18n="ad.riskHigh">Riesgo alto</span>
@@ -152,25 +152,25 @@
 <p class="font-body-md text-body-md text-on-surface-variant" data-i18n="ad.detailLead">Auditoría de bosques, identidades privilegiadas, vectores tipo BloodHound y superficie AD (collection read-only).</p>
 <p id="ad-detail-subtitle" class="font-mono-md text-mono-md text-secondary truncate">—</p>
 </div>
-<div class="flex flex-wrap items-center gap-sm shrink-0">
-<button type="button" id="ad-btn-export" class="px-md py-sm rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container shadow-sm font-label-md flex items-center gap-xs transition-colors">
-<i data-lucide="download" class="icon-sm text-secondary"></i>
+<div class="fx-act">
+<button type="button" id="ad-btn-export" class="ds-btn">
+<i data-lucide="download"></i>
 <span data-i18n="ad.exportReport">Exportar informe AD</span>
 </button>
-<button type="button" id="ad-btn-refresh" class="px-md py-sm rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container shadow-sm font-label-md flex items-center gap-xs transition-colors">
-<i data-lucide="refresh-cw" class="icon-sm"></i>
+<button type="button" id="ad-btn-refresh" class="ds-btn">
+<i data-lucide="refresh-cw"></i>
 <span data-i18n="ad.refresh">Actualizar</span>
 </button>
-<a id="ad-btn-mitre" href="mitre.html" class="px-md py-sm rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container shadow-sm font-label-md flex items-center gap-xs transition-colors">
-<i data-lucide="swords" class="icon-sm"></i>
+<a id="ad-btn-mitre" href="mitre.html" class="ds-btn">
+<i data-lucide="swords"></i>
 <span data-i18n="ad.viewMitre">MITRE</span>
 </a>
-<a id="ad-btn-graph" href="attack-graph.html" class="px-md py-sm rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container shadow-sm font-label-md flex items-center gap-xs transition-colors">
-<i data-lucide="share-2" class="icon-sm"></i>
+<a id="ad-btn-graph" href="attack-graph.html" class="ds-btn">
+<i data-lucide="share-2"></i>
 <span data-i18n="ad.viewGraph">Grafo</span>
 </a>
-<a id="ad-btn-scan-target" href="start-engagement.html" class="px-md py-sm rounded-lg bg-primary-container text-on-primary-container hover:bg-primary shadow-sm font-label-md flex items-center gap-xs transition-colors">
-<i data-lucide="refresh-cw" class="icon-sm" id="ad-scan-icon"></i>
+<a id="ad-btn-scan-target" href="start-engagement.html" class="ds-btn main">
+<i data-lucide="refresh-cw" id="ad-scan-icon"></i>
 <span data-i18n="ad.scanTarget">Escanear dominio</span>
 </a>
 </div>

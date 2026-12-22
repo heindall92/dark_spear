@@ -1813,6 +1813,19 @@
     }).join("") + "</span>";
   }
 
+  /** Lo que la ficha y el plan necesitan de la consola. */
+  function fixContext(scanId, meta) {
+    return {
+      scanId: scanId || "", scanUrl: scanEngagementUrl(meta || {}),
+      esc: escapeHtml, sevName: sevName, statusOf: statusOf, ago: relativeTime, toMs: normalizeTs, worstFirst: worstFirst, sanctionTier: sanctionTier,
+      href: function (f) { return findingHref(f, scanId); },
+      stageName: function (stage) {
+        var hit = KILL_CHAIN_STAGES.filter(function (k) { return k.stage === stage; })[0];
+        return hit ? tKey(hit.key, stage) : stage;
+      }
+    };
+  }
+
   function bootDashboard() {
     var root = document.getElementById("dash");
     if (!root) return;
@@ -6019,32 +6032,20 @@
       titleFallback: "Análisis Kill Chain",
       onDetail: function (findings, meta, scanId) {
         var buckets = killChainBuckets(findings);
+        var strip = document.getElementById("killchain-strip");
         var narrative = document.getElementById("killchain-narrative");
-        if (narrative) {
-          narrative.innerHTML = buckets.map(function (b, idx) {
-            var has = b.items.length > 0;
-            var top = b.items.slice(0, 4);
-            return '<div class="relative">' +
-              '<div class="absolute -left-[25px] w-3 h-3 rounded-full mt-1.5 ' +
-              (has ? "bg-primary-container border-2 border-primary-container" : "bg-white border-2 border-outline-variant") + '"></div>' +
-              '<div class="flex justify-between items-start gap-md mb-xs">' +
-              '<h4 class="font-headline-md text-on-surface">' + (idx + 1) + ". " + escapeHtml(b.label) + "</h4>" +
-              '<span class="font-label-md text-[10px] uppercase tracking-wider px-sm py-xs rounded-full ' +
-              (has ? "bg-error-container/40 text-error" : "bg-surface-container-high text-on-surface-variant") + '">' +
-              b.items.length + " " + tKey("scan.findings", "hallazgos") + "</span></div>" +
-              (has
-                ? '<ul class="font-body-sm text-on-surface-variant space-y-xs">' +
-                  top.map(function (f) {
-                    var sev = sevName(f.severity);
-                    return "<li><a class=\"hover:text-primary\" href=\"" + escapeHtml(findingHref(f)) + "\">" +
-                      '<span class="font-mono-md text-[10px] text-secondary">' + escapeHtml(sev) + "</span> " +
-                      escapeHtml(f.title || "—") + "</a></li>";
-                  }).join("") +
-                  (b.items.length > 4 ? "<li>…</li>" : "") + "</ul>"
-                : '<p class="font-body-sm text-on-surface-variant italic">' + escapeHtml(tKey("killchain.noStage", "Sin hallazgos en esta fase")) + "</p>") +
-              "</div>";
-          }).join("");
-        }
+        var hit = buckets.filter(function (b) { return b.items.length; });
+        strip.innerHTML = buckets.map(function (b, i) {
+          b.items.sort(worstFirst);
+          var worst = b.items[0] ? String(b.items[0].severity || "info").toLowerCase() : "";
+          return "<li" + (worst ? ' data-sev="' + worst + '"' : "") + "><i>" + (i + 1) + "</i><b>" + escapeHtml(b.label) + "</b><span>" +
+            (worst ? escapeHtml(tCount("count.finding", b.items.length, "hallazgo", "hallazgos")) : "—") + "</span></li>";
+        }).join("");
+        narrative.innerHTML = hit.map(function (b) {
+          return '<section><h2 class="ds-h2">' + escapeHtml(b.label) + '</h2><div class="fc-list">' + b.items.map(function (f) {
+            return DarkSpearFindings.cardHtml(f, { compact: true, status: statusOf(f) });
+          }).join("") + "</div></section>";
+        }).join("") || '<p class="ds-card ds-sub">' + escapeHtml(tKey("killchain.none", "Este análisis no tiene hallazgos que situar en la cadena.")) + "</p>";
         var obs = collectMitreObserved(findings);
         var byTactic = {};
         Object.keys(obs).forEach(function (id) {
@@ -6079,31 +6080,10 @@
               }).join("") + "</div>";
           }
         }
-        var critN = countBySeverity(findings, ["critical"]);
-        var highN = countBySeverity(findings, ["high"]);
-        var q = scanId ? ("?scan=" + encodeURIComponent(scanId)) : "";
-        var impact = document.getElementById("killchain-impact");
-        if (impact) {
-          impact.innerHTML =
-            '<h3 class="font-headline-md text-on-surface flex items-center gap-sm mb-md">' +
-            '<i data-lucide="triangle-alert" class="text-error"></i>' +
-            escapeHtml(tKey("killchain.impact", "Impacto del análisis")) + "</h3>" +
-            '<p class="font-headline-xl text-error mb-xs">' + escapeHtml(tCount("count.critical", critN, "crítico", "críticos")) + "</p>" +
-            '<p class="font-body-sm text-on-surface-variant mb-md">' + highN + " high · " +
-            (findings || []).length + " " + tKey("scan.findings", "hallazgos") + "</p>" +
-            '<a class="block text-center py-sm rounded-lg bg-primary-container text-on-primary-container font-label-md mb-sm" href="critical-findings.html' + q + '">' +
-            escapeHtml(tKey("killchain.mitigate", "Mitigar amenazas")) + " (" + critN + ")</a>" +
-            '<a class="block text-center py-sm rounded-lg border border-outline-variant font-label-md" href="attack-graph.html' + q + '">' +
-            escapeHtml(tKey("killchain.viewGraph", "Ver grafo de ataque")) + "</a>";
-        }
-        var ctx = document.getElementById("killchain-context");
-        if (ctx) {
-          ctx.innerHTML =
-            '<h3 class="font-headline-md text-on-surface mb-sm">' + escapeHtml(tKey("killchain.context", "Contexto del entorno")) + "</h3>" +
-            '<p class="font-body-sm text-on-surface-variant leading-relaxed">' +
-            escapeHtml(tKey("killchain.contextBody", "Cadena reconstruida solo con hallazgos de este análisis. No es un incidente nominado ni un volumen de exfiltración estimado.")) +
-            "</p><p class=\"font-mono-md text-secondary mt-sm\">" + escapeHtml((meta && meta.target) || "—") + "</p>";
-        }
+        ["killchain-crit", "killchain-graph"].forEach(function (k) {
+          var a = document.getElementById(k);
+          a.href = a.getAttribute("href") + "?scan=" + encodeURIComponent(scanId);
+        });
         if (window.lucide) lucide.createIcons();
       },
     });
@@ -6222,55 +6202,7 @@
       ctaFallback: "Ver plan",
       ctaIcon: "list-checks",
       onDetail: function (findings, meta, scanId) {
-        var open = (findings || []).filter(isFindingOpen);
-        renderSevStatsGrid("remplan-stats", findings);
-        var kpiEl = document.getElementById("remplan-kpi");
-        if (kpiEl) {
-          var c = sevCounts(open);
-          kpiEl.innerHTML =
-            '<span data-i18n="remplan.openLabel">' + escapeHtml(tKey("remplan.openLabel", "Pendientes de remediación")) +
-            "</span>: <strong id=\"remplan-open-count\">" + open.length + "</strong>" +
-            " · " + escapeHtml(sevName("critical")) + ": <strong>" + c.critical + "</strong> · " + escapeHtml(sevName("high")) + ": <strong>" + c.high + "</strong>";
-        }
-        var planEl = document.getElementById("remplan-open-count");
-        if (planEl) planEl.textContent = String(open.length);
-        var list = document.getElementById("remplan-findings");
-        if (!list) return;
-        var order = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
-        var ranked = open.slice().sort(function (a, b) {
-          var ra = order[String(a.severity || "").toLowerCase()];
-          var rb = order[String(b.severity || "").toLowerCase()];
-          return (ra == null ? 9 : ra) - (rb == null ? 9 : rb);
-        });
-        if (!ranked.length) {
-          list.innerHTML = '<p class="font-body-md text-on-surface-variant">' +
-            escapeHtml(tKey("remplan.noneOpen", "No hay hallazgos abiertos en este análisis.")) + "</p>";
-          return;
-        }
-        var qScan = scanId ? ("?scan=" + encodeURIComponent(scanId) + "&") : "?";
-        list.innerHTML = ranked.map(function (f) {
-          var d = window.DarkSpearDossier && DarkSpearDossier.enrich ? DarkSpearDossier.enrich(f) : null;
-          var steps = d && d.steps ? d.steps : [];
-          var stepsHtml = steps.slice(0, 5).map(function (s, i) {
-            return '<li class="flex gap-sm items-start"><span class="w-6 h-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-md shrink-0">' +
-              (i + 1) + '</span><span class="font-body-md text-on-surface">' + escapeHtml(s) + "</span></li>";
-          }).join("");
-          var sp = sevPill(f.severity);
-          var href = "finding-detail.html" + qScan + "id=" + encodeURIComponent(f.id || "");
-          return '<article class="glass-panel rounded-xl p-md flex flex-col gap-sm border-l-4 border-l-tertiary">' +
-            '<div class="flex justify-between items-start gap-sm flex-wrap">' +
-            '<h3 class="font-headline-md text-on-surface">' + escapeHtml(f.title || "—") + "</h3>" +
-            '<span class="' + sp.badge + ' px-sm py-xs rounded font-label-md text-label-md">' + escapeHtml(sp.label) + "</span></div>" +
-            '<p class="font-mono-md text-secondary">' + escapeHtml(f.asset || "—") + "</p>" +
-            (d && d.engineRemediation
-              ? '<p class="font-body-sm text-on-surface-variant">' + escapeHtml(tKey("remplan.engineHint", "Indicación del motor")) +
-                ": " + escapeHtml(d.engineRemediation) + "</p>"
-              : "") +
-            (stepsHtml ? "<ol class=\"space-y-sm mt-xs\">" + stepsHtml + "</ol>" : "") +
-            '<a class="font-label-md text-primary hover:underline mt-xs" href="' + escapeHtml(href) + '">' +
-            escapeHtml(tKey("remplan.openFinding", "Ficha y plan completo")) + "</a></article>";
-        }).join("");
-        if (window.lucide) lucide.createIcons();
+        DarkSpearFix.plan(document.getElementById("remplan-tasks"), (findings || []).filter(isFindingOpen), fixContext(scanId, meta));
       },
     });
   }
@@ -6343,6 +6275,11 @@
     var id = params.get("id") || params.get("finding");
     var scanParam = params.get("scan");
     var fp = params.get("fp");
+    // La ficha ya lleva el plan: los enlaces antiguos a esta página acaban en él
+    if (page() === "remediation-detail.html" && (id || fp)) {
+      location.replace("finding-detail.html?" + params.toString() + "#fx-plan");
+      return;
+    }
 
     function showEmpty() {
       if (empty) empty.hidden = false;
@@ -6352,52 +6289,10 @@
       }
     }
 
-    function renderFinding(f, scanId) {
+    function renderFinding(f, scanId, scan) {
       if (empty) empty.hidden = true;
       if (root) root.hidden = false;
-      if (window.DarkSpearDossier && typeof DarkSpearDossier.render === "function") {
-        DarkSpearDossier.render(root, f, {
-          escapeHtml: escapeHtml,
-          relativeTime: relativeTime,
-          sevBadgeClass: sevBadgeClass,
-          scanId: scanId || scanParam || "",
-        });
-        return;
-      }
-      var sev = String(f.severity || "info");
-      var sevLabel = sevName(sev);
-      root.innerHTML =
-        '<nav class="flex items-center font-body-sm text-on-surface-variant gap-xs mb-md flex-wrap">' +
-        '<a class="hover:text-primary" href="index.html">' + escapeHtml(tKey("nav.dashboard", "Inicio")) + '</a><i data-lucide="chevron-right" class="icon-sm"></i>' +
-        '<a class="hover:text-primary" href="reporting.html">Reporting</a><i data-lucide="chevron-right" class="icon-sm"></i>' +
-        '<span class="text-on-surface font-semibold font-mono-md">' + escapeHtml(f.id || "—") + "</span></nav>" +
-        '<header class="glass-panel rounded-xl p-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-md mb-md">' +
-        '<div><div class="flex items-center gap-sm mb-sm flex-wrap">' +
-        '<span class="font-mono-md text-secondary">' + escapeHtml(f.id || "—") + "</span>" +
-        '<span class="px-2 py-0.5 rounded-full font-label-md text-label-md border ' + sevBadgeClass(sev) + '">' + escapeHtml(sevLabel) + "</span></div>" +
-        '<h1 class="font-headline-xl text-headline-xl text-on-surface">' + escapeHtml(f.title || "Hallazgo") + "</h1></div>" +
-        '<div class="flex gap-sm w-full md:w-auto">' +
-        '<a href="remediation-detail.html?finding=' + encodeURIComponent(f.id || "") + '" class="px-md py-sm rounded-lg bg-primary-container text-on-primary-container hover:bg-primary transition-colors font-label-md">Remediar</a>' +
-        "</div></header>" +
-        '<div class="grid grid-cols-1 lg:grid-cols-3 gap-md min-w-0">' +
-        '<div class="lg:col-span-2 space-y-md min-w-0">' +
-        '<section class="glass-panel rounded-xl p-lg min-w-0 overflow-hidden"><h2 class="font-headline-md text-on-surface flex items-center gap-xs mb-md border-b border-outline-variant/30 pb-sm">' +
-        '<i data-lucide="file-text" class="text-primary"></i> Descripción técnica</h2>' +
-        '<p class="font-body-md text-on-surface-variant leading-relaxed whitespace-pre-wrap ds-break">' + escapeHtml(f.description || "—") + "</p></section>" +
-        '<section class="glass-panel rounded-xl p-lg border-l-4 border-l-tertiary min-w-0 overflow-hidden"><h2 class="font-headline-md text-on-surface flex items-center gap-xs mb-md border-b border-outline-variant/30 pb-sm">' +
-        '<i data-lucide="wrench" class="text-tertiary"></i> Remediación</h2>' +
-        '<p class="font-body-md text-on-surface-variant leading-relaxed whitespace-pre-wrap ds-break">' + escapeHtml(f.remediation || "—") + "</p></section>" +
-        "</div>" +
-        '<div class="space-y-md min-w-0">' +
-        '<section class="glass-panel rounded-xl p-lg min-w-0 overflow-hidden"><h3 class="font-label-md text-secondary uppercase tracking-wider mb-md border-b border-outline-variant/30 pb-sm">Información</h3>' +
-        '<dl class="space-y-sm font-body-sm">' +
-        '<div><dt class="text-on-surface-variant">Asset</dt><dd class="font-mono-md text-on-surface mt-xs ds-break">' + escapeHtml(f.asset || "—") + "</dd></div>" +
-        '<div><dt class="text-on-surface-variant">Estado</dt><dd class="mt-xs">' + escapeHtml(statusOf(f)[2]) + "</dd></div>" +
-        '<div><dt class="text-on-surface-variant">Detectado</dt><dd class="mt-xs">' + escapeHtml(relativeTime(f.created_at)) + "</dd></div>" +
-        "</dl></section>" +
-        '<a href="critical-findings.html" class="block text-center py-sm text-primary font-label-md hover:bg-surface-container-low rounded-lg">← ' + escapeHtml(tKey("finding.back", "Volver a hallazgos")) + '</a>' +
-        "</div></div>";
-      if (window.lucide) lucide.createIcons();
+      DarkSpearFix.finding(root, f, fixContext(scanId || scanParam, scan));
     }
 
     function pickFinding(findings, id, fp) {
@@ -6423,20 +6318,14 @@
         return !!(a && b && a === b);
       });
       if (meaningful.length < 2 || !root) return;
-      var bar = document.createElement("div");
-      bar.className = "glass-panel rounded-lg p-sm font-body-sm text-on-surface-variant flex flex-wrap items-center gap-sm";
-      bar.innerHTML =
-        '<span>' + escapeHtml(tKey("finding.multiScope", "Este id aparece en varios análisis. Abre el scope correcto:")) + "</span> " +
+      var slot = root.querySelector("[data-scopes]");
+      if (!slot) return;
+      slot.className = "fx-scopes";
+      slot.innerHTML = "<span>" + escapeHtml(tKey("finding.multiScope", "También sale en otros análisis:")) + "</span>" +
         meaningful.map(function (h) {
-          var label = (h.scan && (h.scan.name || h.scan.target || h.scan.id)) || "—";
-          var href = "finding-detail.html?id=" + encodeURIComponent(id || "") +
-            "&scan=" + encodeURIComponent(h.scan.id);
-          var on = h.scan.id === scanId;
-          return '<a class="px-sm py-xs rounded-md font-label-md ' +
-            (on ? "bg-primary-container text-on-primary-container" : "border border-outline-variant hover:bg-surface-container-low") +
-            '" href="' + escapeHtml(href) + '">' + escapeHtml(label) + "</a>";
+          var href = "finding-detail.html?id=" + encodeURIComponent(h.finding.id || id || "") + "&scan=" + encodeURIComponent(h.scan.id);
+          return '<a href="' + escapeHtml(href) + '"' + (h.scan.id === scanId ? ' aria-current="true"' : "") + ">" + escapeHtml(scanDisplayName(h.scan) || h.scan.id) + "</a>";
         }).join("");
-      root.parentNode.insertBefore(bar, root);
     }
 
     function finishRender(finding, scanId, alts) {
@@ -6445,7 +6334,7 @@
         return;
       }
       try {
-        renderFinding(finding, scanId);
+        renderFinding(finding, scanId, ((alts || []).find(function (h) { return h.scan.id === scanId; }) || {}).scan);
       } catch (err) {
         if (root) {
           root.hidden = false;
