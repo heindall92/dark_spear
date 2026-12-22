@@ -15,7 +15,7 @@
   <img alt="Interfaz ES/EN" src="https://img.shields.io/badge/UI-ES%20%2F%20EN-2E8B57?style=flat"/>
   <img alt="60+ sondas" src="https://img.shields.io/badge/60%2B-SONDAS-CC8F00?style=flat"/>
   <img alt="36 técnicas MITRE ATT&CK" src="https://img.shields.io/badge/36-T%C3%89CNICAS%20MITRE%20ATT%26CK-8B1142?style=flat"/>
-  <img alt="30 pantallas de panel" src="https://img.shields.io/badge/30-PANTALLAS-1A73E8?style=flat"/>
+  <img alt="31 pantallas de panel" src="https://img.shields.io/badge/31-PANTALLAS-1A73E8?style=flat"/>
 </p>
 
 <p align="center">
@@ -194,19 +194,47 @@ Los scripts reevalúan heurísticas tras cada sonda (igual que el motor en produ
 - Reporting (JSON / HTML) e informe integral con portada de organización/auditor (Ajustes → Perfil), una ficha por hallazgo con evidencia en estilo terminal, KPIs por severidad, causa raíz y controles observados
 - Gobernanza: alineación RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain
 - Attack Graph, evidencia de grafo, MITRE ATT&CK (36 técnicas mapeadas a hallazgos reales), OSINT (DNS, WHOIS, crt.sh, Wayback Machine), activos
-- Perfil de usuario, centro de notificaciones, ajustes (tema e idioma)
+- Perfil de usuario, centro de notificaciones, ajustes (tema, idioma y 7 colores de acento), Acerca de
+- Buscador de páginas y hallazgos (`Ctrl K` o `/`), ayuda en cada pantalla y versión móvil con menú deslizante
 - Motor: *scope-lock*, gate de 4 fases PTES, pool de API keys con rotación, hallazgos con evidencia hasheada a disco, catálogo propio de CVSS/CWE/MITRE por tipo de hallazgo
 
-Tema claro/oscuro e idioma ES/EN se guardan en el navegador (`ds-theme`, `ds-lang`). El menú lateral se retrae a un rail de iconos (`ds-sidebar`).
+Tema claro/oscuro e idioma ES/EN se guardan en el navegador (`ds-theme`, `ds-lang`). El menú lateral se retrae a un rail de iconos (`ds-sidebar`). El acento se guarda en `ds-accent`.
+
+### Informe
+
+Desde **Informes → Vista previa** eliges secciones y formato:
+
+| Formato | Qué obtienes |
+|---|---|
+| HTML | Un solo fichero con estilos, fuentes y logo dentro. Se abre sin el panel y sin Internet. |
+| PDF | El diálogo de impresión del navegador: elige «Guardar como PDF». Sale siempre en papel claro, aunque la consola esté en oscuro. |
+| JSON | Los datos en bruto. |
+
+Los ficheros se llaman `dark-spear_<objetivo>_<fecha>`. Si faltan organización, clasificación o auditor, la vista previa lo avisa; ese aviso no sale en el documento.
+
+<img src="docs/assets/panel-antes-despues.webp" alt="Antes y después: el PDF generado con la consola en oscuro y el informe en el móvil"/>
+
+### Trabajar en la interfaz
+
+El panel no carga nada de Internet: fuentes, Chart.js y Tailwind compilado van en `panel/vendor/`. Si añades clases de Tailwind, recompila; y pasa las pruebas antes de subir:
+
+```bash
+cd scripts/panel-css && npm install && npm run build
+cd ../.. && node scripts/test-panel-ui.mjs   # la parte de navegador necesita Playwright y Chrome
+```
 
 ## <img src="docs/assets/icons/folder-tree.svg" width="20" height="20" valign="middle"/> Estructura
 
 ```
 dark_spear/
 │
-├── 🖥️  panel/                    Consola SecOps — 30 páginas HTML estáticas
+├── 🖥️  panel/                    Consola SecOps — 31 páginas HTML estáticas
 │   └── vendor/                   Assets propios
 │       ├── tokens.css              Design tokens (tema claro/oscuro)
+│       ├── tailwind.css            Utilidades compiladas (scripts/panel-css)
+│       ├── report.css              Hoja del informe: pantalla, PDF y HTML exportado
+│       ├── ui-kit.css, ui-kit.js   Móvil, buscador, ayuda, acentos, Acerca de
+│       ├── export.js               Exportación HTML / PDF / JSON / CSV
 │       ├── i18n.js                 Textos ES/EN
 │       ├── panel-live.js           Lógica de la consola
 │       ├── finding-dossier.js      Ficha de hallazgo
@@ -237,6 +265,8 @@ dark_spear/
 ## <img src="docs/assets/icons/badge-check.svg" width="20" height="20" valign="middle"/> Atribución
 
 - Iconografía de la consola y de este README: [Lucide](https://lucide.dev) (ISC License).
+- Buscador, pestañas y zona para soltar ficheros: adaptados de [Pin UI](https://github.com/shadcn-labs/Pin-UI) (MIT).
+- Fuentes [Inter](https://rsms.me/inter/) y [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL OFL 1.1), [Chart.js](https://www.chartjs.org) (MIT) y [Tailwind CSS](https://tailwindcss.com) (MIT). Detalle en [NOTICE](NOTICE).
 - Resto de UI, motor y diseño de producto: propios de este proyecto.
 
 ## <img src="docs/assets/icons/shield-alert.svg" width="20" height="20" valign="middle"/> Aviso legal y ético

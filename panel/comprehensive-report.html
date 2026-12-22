@@ -4,115 +4,21 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Dark Spear — Comprehensive Security Report</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;900&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="vendor/fonts.css" rel="stylesheet"/>
 <script src="vendor/lucide.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="vendor/chart.umd.js"></script>
 <link rel="icon" type="image/png" href="vendor/logo.png"/>
 <link rel="apple-touch-icon" href="vendor/logo.png"/>
 <link href="vendor/tokens.css" rel="stylesheet"/>
 <link href="vendor/empty-state.css" rel="stylesheet"/>
 <script src="vendor/prefs-boot.js"></script>
 <script src="vendor/i18n.js" defer></script>
+<script src="vendor/ui-kit.js" defer></script>
 <script src="vendor/findings-inbox.js" defer></script>
 <script src="vendor/finding-dossier.js" defer></script>
 <script src="vendor/export.js" defer></script>
 <script src="vendor/panel-live.js" defer></script>
 <script src="vendor/splash.js" defer></script>
-<script id="tailwind-config">
-        tailwind.config = {
-          darkMode: "class",
-          theme: {
-            extend: {
-              colors: {
-                "primary-fixed": "#d3e3ff",
-                "background": "#f7fafe",
-                "inverse-primary": "#a3c9ff",
-                "surface-container-lowest": "#ffffff",
-                "on-secondary-container": "#54637d",
-                "on-tertiary-fixed-variant": "#005046",
-                "surface-tint": "#0060ab",
-                "on-tertiary": "#ffffff",
-                "on-error-container": "#93000a",
-                "on-tertiary-fixed": "#00201b",
-                "inverse-on-surface": "#eef1f5",
-                "primary-fixed-dim": "#a3c9ff",
-                "on-surface-variant": "#404752",
-                "tertiary-container": "#0a8575",
-                "on-primary": "#ffffff",
-                "surface-bright": "#f7fafe",
-                "secondary": "#505f79",
-                "surface-container": "#ebeef2",
-                "on-secondary-fixed-variant": "#394760",
-                "on-surface": "#181c1f",
-                "secondary-fixed-dim": "#b8c7e5",
-                "secondary-fixed": "#d5e3ff",
-                "tertiary-fixed": "#91f4e1",
-                "surface-variant": "#e0e3e7",
-                "inverse-surface": "#2d3134",
-                "on-error": "#ffffff",
-                "error": "#ba1a1a",
-                "surface-dim": "#d7dade",
-                "secondary-container": "#d1e0ff",
-                "tertiary": "#006a5c",
-                "surface-container-highest": "#e0e3e7",
-                "surface-container-low": "#f1f4f8",
-                "outline": "#717783",
-                "surface-container-high": "#e5e8ec",
-                "on-background": "#181c1f",
-                "on-primary-fixed": "#001c39",
-                "on-primary-container": "#ffffff",
-                "primary": "#005faa",
-                "error-container": "#ffdad6",
-                "on-secondary-fixed": "#0c1c32",
-                "tertiary-fixed-dim": "#75d8c5",
-                "on-secondary": "#ffffff",
-                "primary-container": "#0078d4",
-                "surface": "#f7fafe",
-                "on-primary-fixed-variant": "#004883",
-                "on-tertiary-container": "#ffffff",
-                "outline-variant": "#c0c7d4"
-              },
-              borderRadius: {
-                DEFAULT: "0.25rem",
-                lg: "0.5rem",
-                xl: "0.75rem",
-                full: "9999px"
-              },
-              spacing: {
-                base: "4px",
-                lg: "24px",
-                "container-max": "1440px",
-                sm: "8px",
-                md: "16px",
-                xs: "4px",
-                gutter: "16px",
-                xl: "32px"
-              },
-              fontFamily: {
-                "headline-xl": ["Public Sans"],
-                "mono-md": ["JetBrains Mono"],
-                "label-md": ["Public Sans"],
-                "body-md": ["Public Sans"],
-                "headline-md": ["Public Sans"],
-                "body-lg": ["Public Sans"],
-                "body-sm": ["Public Sans"],
-                "headline-lg": ["Public Sans"]
-              },
-              fontSize: {
-                "headline-xl": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
-                "mono-md": ["13px", { lineHeight: "20px", fontWeight: "400" }],
-                "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }],
-                "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-                "headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }],
-                "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-                "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }],
-                "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "600" }]
-              }
-            }
-          }
-        }
-      </script>
 <style>
         [data-lucide], svg.lucide { width: 20px; height: 20px; stroke-width: 1.75; flex-shrink: 0; }
         .icon-sm { width: 16px !important; height: 16px !important; }
@@ -234,18 +140,7 @@
         @media print {
           .rpt-gov-card { break-inside: avoid; page-break-inside: avoid; }
           .rpt-kc-step { break-inside: avoid; page-break-inside: avoid; }
-          .report-finding-card {
-            break-before: page;
-            page-break-before: always;
-            break-inside: auto;
-            margin-top: 0 !important;
-            border-top: 0 !important;
-            box-shadow: none !important;
-          }
-          #sec-04 { break-before: page; page-break-before: always; }
-          #sec-cover { break-after: page; }
-          #sec-01 { break-after: page; }
-          #comp-toc, #comp-list-view, header, nav[data-app-nav],
+          #comp-toc, #comp-list-view, [data-app-header], nav[data-app-nav],
           #comp-detail-view > nav, #comp-stats, .rpt-print-hide { display: none !important; }
           #comp-paper { box-shadow: none !important; border: none !important; max-width: none !important; }
           .rpt-finding-top { display: block !important; }
@@ -264,6 +159,9 @@
           *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
 </style>
+<link href="vendor/tailwind.css" rel="stylesheet"/>
+<link href="vendor/ui-kit.css" rel="stylesheet"/>
+<link href="vendor/report.css" rel="stylesheet"/>
 </head>
 <body class="bg-background text-on-surface font-body-md h-screen overflow-hidden flex">
 <a class="skip-link" href="#main-content" data-i18n="skip">Saltar al contenido</a>
@@ -424,7 +322,7 @@
 <li><button class="toc-sub" data-go="sec-08b" type="button" data-i18n="comp.sec08bTitle">08b. Riesgo de cumplimiento</button></li>
 <li><button class="toc-sub" data-go="sec-08-matrix" type="button" data-i18n="comp.matrixTitle">08c. Matriz de riesgo</button></li>
 <li><button class="toc-sub" data-go="sec-08-impact" type="button" data-i18n="comp.impactTitle">08d. Impacto de negocio y quick wins</button></li>
-<li><button class="toc-sub" data-go="sec-08e" type="button" data-i18n="maturity.detailTitle">08e. Índice de madurez</button></li>
+<li><button class="toc-sub" data-go="sec-08e" type="button" data-i18n="preview.sec08e">08e. Índice de madurez</button></li>
 </ul>
 </li>
 <li><button class="toc-btn" data-go="sec-08f" type="button"><i data-lucide="share-2" class="icon-md text-outline"></i><span data-i18n="comp.sec08fTitle">08f. Kill Chain y MITRE</span></button></li>
@@ -478,7 +376,7 @@
 </div>
 <div id="comp-stats" class="grid grid-cols-2 md:grid-cols-5 gap-md"></div>
 
-<article id="comp-paper" class="max-w-4xl mx-auto w-full bg-white/80 border border-outline-variant/50 rounded-xl shadow-[0_8px_32px_rgba(27,42,65,0.08)] p-lg lg:p-xl flex flex-col gap-xl">
+<article id="comp-paper" class="pdf-doc rpt-long max-w-4xl mx-auto w-full bg-white/80 border border-outline-variant/50 rounded-xl shadow-[0_8px_32px_rgba(27,42,65,0.08)] p-lg lg:p-xl flex flex-col gap-xl">
 
 <div id="sec-cover" class="scroll-mt-4"></div>
 <div id="sec-00" class="scroll-mt-4">
@@ -487,7 +385,7 @@
 <h3 class="font-headline-md text-headline-md text-on-surface" data-i18n="comp.sec00Title">00. Control documental e historial</h3>
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-i18n="comp.sec00Lead">Metadatos de trazabilidad del engagement y de este documento.</p>
 </div>
-<span class="px-sm py-[2px] bg-secondary-container/50 text-on-secondary-container rounded-sm font-mono-md text-mono-md text-[11px] border border-secondary-container shrink-0" data-i18n="comp.confidential">CONFIDENCIAL</span>
+<span class="px-sm py-[2px] bg-secondary-container/50 text-on-secondary-container rounded-sm font-mono-md text-mono-md text-[11px] border border-secondary-container shrink-0 rpt-class-tag" hidden></span>
 </header>
 <dl id="sec-00-table" class="grid grid-cols-1 sm:grid-cols-2 gap-sm font-body-sm text-body-sm"></dl>
 <div id="sec-00-history" class="mt-md"></div>
@@ -544,7 +442,7 @@
 <h3 class="font-headline-md text-headline-md text-on-surface" data-i18n="comp.sec08Title">08. Gobernanza y cumplimiento</h3>
 <p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-i18n="comp.sec08Lead">Traducción al RGPD de los hallazgos técnicos de este análisis. No es un RAT ni una inspección AEPD.</p>
 </div>
-<span class="px-sm py-[2px] bg-secondary-container/50 text-on-secondary-container rounded-sm font-mono-md text-mono-md text-[11px] border border-secondary-container shrink-0" data-i18n="comp.confidential">CONFIDENCIAL</span>
+<span class="px-sm py-[2px] bg-secondary-container/50 text-on-secondary-container rounded-sm font-mono-md text-mono-md text-[11px] border border-secondary-container shrink-0 rpt-class-tag" hidden></span>
 </header>
 <div id="sec-08-rgpd" class="scroll-mt-4"></div>
 <div id="sec-08b" class="scroll-mt-4"></div>

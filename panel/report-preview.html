@@ -4,115 +4,21 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Dark Spear — Vista previa del informe</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="vendor/fonts.css" rel="stylesheet"/>
 <script src="vendor/lucide.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="vendor/chart.umd.js"></script>
 <link rel="icon" type="image/png" href="vendor/logo.png"/>
 <link rel="apple-touch-icon" href="vendor/logo.png"/>
 <link href="vendor/tokens.css" rel="stylesheet"/>
 <link href="vendor/empty-state.css" rel="stylesheet"/>
 <script src="vendor/prefs-boot.js"></script>
 <script src="vendor/i18n.js" defer></script>
+<script src="vendor/ui-kit.js" defer></script>
 <script src="vendor/findings-inbox.js" defer></script>
 <script src="vendor/finding-dossier.js" defer></script>
 <script src="vendor/export.js" defer></script>
 <script src="vendor/panel-live.js" defer></script>
 <script src="vendor/splash.js" defer></script>
-<script id="tailwind-config">
-        tailwind.config = {
-          darkMode: "class",
-          theme: {
-            extend: {
-              colors: {
-                "primary-fixed": "#d3e3ff",
-                "background": "#f7fafe",
-                "inverse-primary": "#a3c9ff",
-                "surface-container-lowest": "#ffffff",
-                "on-secondary-container": "#54637d",
-                "on-tertiary-fixed-variant": "#005046",
-                "surface-tint": "#0060ab",
-                "on-tertiary": "#ffffff",
-                "on-error-container": "#93000a",
-                "on-tertiary-fixed": "#00201b",
-                "inverse-on-surface": "#eef1f5",
-                "primary-fixed-dim": "#a3c9ff",
-                "on-surface-variant": "#404752",
-                "tertiary-container": "#0a8575",
-                "on-primary": "#ffffff",
-                "surface-bright": "#f7fafe",
-                "secondary": "#505f79",
-                "surface-container": "#ebeef2",
-                "on-secondary-fixed-variant": "#394760",
-                "on-surface": "#181c1f",
-                "secondary-fixed-dim": "#b8c7e5",
-                "secondary-fixed": "#d5e3ff",
-                "tertiary-fixed": "#91f4e1",
-                "surface-variant": "#e0e3e7",
-                "inverse-surface": "#2d3134",
-                "on-error": "#ffffff",
-                "error": "#ba1a1a",
-                "surface-dim": "#d7dade",
-                "secondary-container": "#d1e0ff",
-                "tertiary": "#006a5c",
-                "surface-container-highest": "#e0e3e7",
-                "surface-container-low": "#f1f4f8",
-                "outline": "#717783",
-                "surface-container-high": "#e5e8ec",
-                "on-background": "#181c1f",
-                "on-primary-fixed": "#001c39",
-                "on-primary-container": "#ffffff",
-                "primary": "#005faa",
-                "error-container": "#ffdad6",
-                "on-secondary-fixed": "#0c1c32",
-                "tertiary-fixed-dim": "#75d8c5",
-                "on-secondary": "#ffffff",
-                "primary-container": "#0078d4",
-                "surface": "#f7fafe",
-                "on-primary-fixed-variant": "#004883",
-                "on-tertiary-container": "#ffffff",
-                "outline-variant": "#c0c7d4"
-              },
-              borderRadius: {
-                DEFAULT: "0.25rem",
-                lg: "0.5rem",
-                xl: "0.75rem",
-                full: "9999px"
-              },
-              spacing: {
-                base: "4px",
-                lg: "24px",
-                "container-max": "1440px",
-                sm: "8px",
-                md: "16px",
-                xs: "4px",
-                gutter: "16px",
-                xl: "32px"
-              },
-              fontFamily: {
-                "headline-xl": ["Public Sans"],
-                "mono-md": ["JetBrains Mono"],
-                "label-md": ["Public Sans"],
-                "body-md": ["Public Sans"],
-                "headline-md": ["Public Sans"],
-                "body-lg": ["Public Sans"],
-                "body-sm": ["Public Sans"],
-                "headline-lg": ["Public Sans"]
-              },
-              fontSize: {
-                "headline-xl": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
-                "mono-md": ["13px", { lineHeight: "20px", fontWeight: "400" }],
-                "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }],
-                "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-                "headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }],
-                "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-                "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }],
-                "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "600" }]
-              }
-            }
-          }
-        }
-      </script>
 <style>
         [data-lucide], svg.lucide { width: 20px; height: 20px; stroke-width: 1.75; flex-shrink: 0; }
         .icon-sm { width: 16px !important; height: 16px !important; }
@@ -132,7 +38,7 @@
         }
         .toggle.on { background: #0078d4; }
         .toggle.on::after { transform: translateX(18px); }
-        .pdf-doc { font-family: "Public Sans", sans-serif; color: #181c1f; font-size: 12px; line-height: 1.5; }
+        .pdf-doc { font-family: "Inter", sans-serif; color: #181c1f; font-size: 12px; line-height: 1.5; }
         .pdf-doc h1 { font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
         .pdf-doc h2 { font-size: 16px; font-weight: 700; color: #005faa; margin: 20px 0 8px; border-bottom: 2px solid #d3e3ff; padding-bottom: 4px; }
         .pdf-doc h2 span { color: #0078d4; margin-right: 6px; }
@@ -250,7 +156,6 @@
         .rpt-mitre-cell { border: 1px solid #e0e3e7; border-radius: 6px; padding: 10px 12px; background: #fff; }
         @media print {
           * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-          .report-finding-card + .report-finding-card { break-before: page; border-top: 0; }
           .rpt-finding-top { display: block !important; }
           .pdf-doc .report-finding-card { font-size: 12.5px; line-height: 1.4; }
         }
@@ -283,6 +188,9 @@
           *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
 </style>
+<link href="vendor/tailwind.css" rel="stylesheet"/>
+<link href="vendor/ui-kit.css" rel="stylesheet"/>
+<link href="vendor/report.css" rel="stylesheet"/>
 </head>
 <body class="bg-background text-on-surface font-body-md h-screen overflow-hidden flex">
 <a class="skip-link" href="#main-content" data-i18n="skip">Saltar al contenido</a>
@@ -430,26 +338,23 @@
 <div>
 <p class="font-label-md text-label-md text-on-surface-variant uppercase mb-sm" data-i18n="preview.sections">Secciones</p>
 <div class="flex flex-col gap-xs">
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-00" type="checkbox" checked/><span class="font-body-sm text-body-sm">00. Control del documento</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-00b" type="checkbox" checked/><span class="font-body-sm text-body-sm">00b. Índice</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-00c" type="checkbox" checked/><span class="font-body-sm text-body-sm">00c. Alineación con el alcance</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-00d" type="checkbox" checked/><span class="font-body-sm text-body-sm">00d. Valoración de riesgo</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-01" type="checkbox" checked/><span class="font-body-sm text-body-sm">01. Resumen Ejecutivo</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-02" type="checkbox" checked/><span class="font-body-sm text-body-sm">02. Resumen de Hallazgos</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-03" type="checkbox" checked/><span class="font-body-sm text-body-sm">03. Análisis de Causa Raíz</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-04" type="checkbox" checked/><span class="font-body-sm text-body-sm">04. Hallazgos Detallados</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-05" type="checkbox" checked/><span class="font-body-sm text-body-sm">05. Controles correctamente implementados</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-06" type="checkbox" checked/><span class="font-body-sm text-body-sm">06. Plan de remediación priorizado</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-07" type="checkbox" checked/><span class="font-body-sm text-body-sm">07. Apéndice Técnico</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08" type="checkbox" checked/><span class="font-body-sm text-body-sm">08. Gobernanza y cumplimiento</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08a" type="checkbox" checked/><span class="font-body-sm text-body-sm">08a. Fichas RGPD</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08b" type="checkbox" checked/><span class="font-body-sm text-body-sm">08b. Riesgo de cumplimiento</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08c" type="checkbox" checked/><span class="font-body-sm text-body-sm">08c. Matriz 3×3</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08d" type="checkbox" checked/><span class="font-body-sm text-body-sm">08d. Impacto y quick wins</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08e" type="checkbox" checked/><span class="font-body-sm text-body-sm">08e. Índice de madurez</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08f" type="checkbox" checked/><span class="font-body-sm text-body-sm">08f. Kill Chain + MITRE</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-09" type="checkbox" checked/><span class="font-body-sm text-body-sm">09. Conclusiones y criterio de éxito</span></label>
-<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-gallery" type="checkbox"/><span class="font-body-sm text-body-sm">Evidence Gallery</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-00" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec00">00. Control del documento</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-01" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec01">01. Resumen Ejecutivo</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-02" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec02">02. Resumen de Hallazgos</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-03" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec03">03. Análisis de Causa Raíz</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-04" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec04">04. Hallazgos Detallados</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-05" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec05">05. Controles correctamente implementados</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-06" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec06">06. Plan de remediación priorizado</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-07" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec07">07. Apéndice Técnico</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec08">08. Gobernanza y cumplimiento</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08a" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec08a">08a. Fichas RGPD</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08b" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec08b">08b. Riesgo de cumplimiento</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08c" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec08c">08c. Matriz 3×3</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08d" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec08d">08d. Impacto y quick wins</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08e" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec08e">08e. Índice de madurez</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer pl-md"><input class="mt-0.5 accent-primary-container" data-toggle="sec-08f" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec08f">08f. Kill Chain + MITRE</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-09" type="checkbox" checked/><span class="font-body-sm text-body-sm" data-i18n="preview.sec09">09. Conclusiones y criterio de éxito</span></label>
+<label class="flex items-start gap-sm py-xs cursor-pointer"><input class="mt-0.5 accent-primary-container" data-toggle="sec-gallery" type="checkbox"/><span class="font-body-sm text-body-sm" data-i18n="preview.gallery">Galería de evidencia</span></label>
 </div>
 </div>
 

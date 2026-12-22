@@ -1,0 +1,145 @@
+/* Hoja del informe: la comparten la vista previa, el informe integral,
+   la impresión (PDF) y el HTML descargado. Siempre en papel claro. */
+.pdf-doc {
+  --ds-primary: #005faa;
+  --ds-primary-container: #0078d4;
+  --ds-primary-fixed: #d3e3ff;
+  background: #ffffff !important;
+  color: #181c1f;
+  font-family: "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.pdf-doc :is(p, li, dd, h1, h2, h3, h4, td.font-mono-md, td .font-mono-md) { overflow-wrap: anywhere; }
+.pdf-doc td { overflow-wrap: break-word; }
+.pdf-doc :is(.rpt-kpi, .rpt-exec-kpis) p, .pdf-doc :is(.rpt-inv, .rpt-gov-table) td > span { overflow-wrap: normal; }
+.pdf-doc .rpt-inv td > span { white-space: nowrap; }
+.pdf-doc :is(h1, h2, h3, h4) { text-wrap: balance; }
+.pdf-doc h3.font-headline-xl { font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 6px; }
+.pdf-doc .rpt-inv td:first-child,
+.pdf-doc .rpt-inv td:last-child { white-space: nowrap; }
+
+.rpt-cover { margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid #d7dade; }
+.rpt-client-logo {
+  min-width: 8rem;
+  min-height: 44px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 600;
+  color: #404752;
+  border: 1px solid #d7dade;
+  border-radius: 6px;
+}
+.rpt-client-logo.rpt-print-hide { border-style: dashed; font-weight: 400; color: #5b626d; }
+.rpt-client-logo.hidden { display: none; }
+
+.rpt-missing {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff4ce;
+  color: #5c4700;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.rpt-missing svg { margin-top: 1px; color: #795f00; }
+.rpt-missing a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .pdf-doc { padding: 20px 16px !important; }
+  .pdf-doc :is(.rpt-gov-table, .rpt-glossary, .rpt-gov-meta) { display: block; overflow-x: auto; }
+  .rpt-inv-wrap { overflow-x: auto !important; }
+  .rpt-inv { min-width: 440px; }
+  .pdf-doc dl > div { flex-wrap: wrap; gap: 0 12px !important; }
+  .pdf-doc #sec-00-history, .pdf-doc #sec-00-sign { overflow-x: auto; }
+}
+
+/* El código de hallazgo no se parte en dos líneas */
+.pdf-doc .rpt-gov-table td:first-child { white-space: nowrap; }
+
+/* HTML descargado: se abre solo, sin el panel */
+body.ds-standalone { margin: 0; padding: 32px 16px; background: #ebeef2 !important; }
+body.ds-standalone > .pdf-doc { max-width: 900px; margin: 0 auto; box-shadow: none; }
+@media (max-width: 720px) { body.ds-standalone { padding: 0; } }
+
+@page {
+  size: A4;
+  margin: 14mm 13mm 16mm;
+  @bottom-left { content: "Dark Spear"; font: 500 8pt Inter, sans-serif; color: #5b626d; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 500 8pt Inter, sans-serif; color: #5b626d; }
+}
+
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, html[class] body.bg-background[class], html body, body.ds-standalone, body.ds-printing,
+  html.light body.ds-printing .bg-background,
+  body.ds-printing :is([data-app-shell], #main-content, .bg-surface-container:not(.pdf-doc *)) {
+    background: #ffffff !important;
+  }
+  body.ds-standalone { padding: 0; }
+  html body.ds-printing[class] :is([data-app-nav], [data-app-header], aside, #preview-actionbar, #preview-list-view, #comp-list-view, #comp-stats, .skip-link, .ds-toast, .ds-scrim, .rpt-sheet-open),
+  body.ds-printing #preview-detail-view > div:first-child,
+  body.ds-printing #comp-detail-view > nav,
+  body.ds-printing #comp-detail-view > div:first-of-type,
+  .pdf-doc a.font-label-md[href*=".html"],
+  .rpt-print-hide, .hidden-section { display: none !important; }
+
+  /* Nada de cajas con scroll ni huecos heredados de la consola */
+  body.ds-printing, body.ds-printing :is([data-app-shell], [data-app-shell] > div, #main-content, #main-content > div, #preview-detail-view, #comp-detail-view, #preview-detail-view > div) {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .pdf-doc {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  .pdf-doc.rpt-long, .pdf-doc.rpt-long .flex-col { display: block !important; } /* flex no se parte bien entre páginas */
+  .pdf-doc.rpt-long .flex-col > * + * { margin-top: 12px; }
+  .pdf-doc.rpt-long > * { margin-bottom: 28px; }
+
+  /* Saltos: ni títulos huérfanos ni páginas a medias por cada hallazgo */
+  .pdf-doc :is(h1, h2, h3, h4) { break-after: avoid; }
+  .pdf-doc :is(h2, h3) + p, .pdf-doc.rpt-long > div > div:first-child:not(:only-child):has(> h3) { break-after: avoid; }
+  /* Un rótulo ("Evidencia técnica") no se queda solo al pie: arrastra lo que anuncia */
+  .pdf-doc :is(p.uppercase, .rpt-sev-band, .report-finding-card > h4, .report-finding-card > h4 + p, .rpt-cvss-line) { break-after: avoid; }
+  .pdf-doc p { orphans: 3; widows: 3; }
+  /* La ficha puede cruzar de página; sus bloques (evidencia, impacto, remedio) no se parten */
+  .pdf-doc .report-finding-card {
+    break-inside: auto;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    margin: 0 0 14px !important;
+    border: 1px solid #d7dade !important;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .pdf-doc .report-finding-major { border-left: 4px solid #ba1a1a !important; }
+  .pdf-doc :is(#preview-dossiers, #comp-findings) { display: block !important; }
+  .pdf-doc :is(tr, .rpt-kpi, .rpt-pattern, .rpt-sev-band, .rpt-finding-top, .rpt-term, .rpt-impact-col, .rpt-pass, .rpt-alert, .rpt-impact, .rpt-fix, .rpt-gov-card, .rpt-kc-step, .rpt-meth, .rpt-plan3 article, .rpt-mitre-cell, .glass-panel, canvas, .rpt-heat-wrap) { break-inside: avoid; }
+  .pdf-doc thead { display: table-header-group; }
+  .pdf-doc .rpt-ev { max-height: none !important; overflow: visible !important; }
+  .pdf-doc :is(.rpt-kpi-row, .rpt-exec-kpis) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .pdf-doc .rpt-kc-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .pdf-doc :is(.rpt-plan3, .rpt-mitre-grid) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .pdf-doc .glass-panel, .pdf-doc .rpt-pass { background: #ffffff !important; border: 1px solid #d8e3f0 !important; box-shadow: none !important; backdrop-filter: none !important; }
+  /* fija = se repite en cada página */
+  .pdf-doc .pdf-watermark.visible { position: fixed; z-index: 1; }
+}

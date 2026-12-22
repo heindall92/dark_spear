@@ -1,0 +1,35 @@
+Dark Spear
+Copyright (c) 2026 Yoandy Ramírez Delgado. MIT License (LICENSE).
+
+El panel incluye software y fuentes de terceros:
+
+- Lucide (ISC) - https://lucide.dev - panel/vendor/
+- Chart.js 4.4.7 (MIT), (c) 2024 Chart.js Contributors - panel/vendor/chart.umd.js
+- Tailwind CSS 3.4.17 (MIT), (c) Tailwind Labs, Inc. - panel/vendor/tailwind.css (compilado)
+- Pin UI (MIT), (c) Rachit Thakur - https://github.com/shadcn-labs/Pin-UI
+  Search Card, Liquid Tabs y Dynamic Drop Zone, adaptados sin
+  dependencias en panel/vendor/ui-kit.js y panel/vendor/ui-kit.css
+- Inter (SIL Open Font License 1.1), (c) The Inter Project Authors
+  panel/vendor/fonts/LICENSE-Inter.txt
+- JetBrains Mono (SIL Open Font License 1.1), (c) The JetBrains Mono Project Authors
+  panel/vendor/fonts/LICENSE-JetBrainsMono.txt
+
+Texto de la licencia MIT, aplicable a Chart.js, Tailwind CSS y Pin UI:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

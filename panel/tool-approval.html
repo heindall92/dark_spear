@@ -4,8 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Dark Spear — Tool Approval Required</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="vendor/fonts.css" rel="stylesheet"/>
 <script src="vendor/lucide.min.js"></script>
 <link rel="icon" type="image/png" href="vendor/logo.png"/>
 <link rel="apple-touch-icon" href="vendor/logo.png"/>
@@ -13,102 +12,9 @@
 <link href="vendor/empty-state.css" rel="stylesheet"/>
 <script src="vendor/prefs-boot.js"></script>
 <script src="vendor/i18n.js" defer></script>
+<script src="vendor/ui-kit.js" defer></script>
 <script src="vendor/export.js" defer></script>
 <script src="vendor/splash.js" defer></script>
-<script id="tailwind-config">
-        tailwind.config = {
-          darkMode: "class",
-          theme: {
-            extend: {
-              colors: {
-                "primary-fixed": "#d3e3ff",
-                "background": "#f7fafe",
-                "inverse-primary": "#a3c9ff",
-                "surface-container-lowest": "#ffffff",
-                "on-secondary-container": "#54637d",
-                "on-tertiary-fixed-variant": "#005046",
-                "surface-tint": "#0060ab",
-                "on-tertiary": "#ffffff",
-                "on-error-container": "#93000a",
-                "on-tertiary-fixed": "#00201b",
-                "inverse-on-surface": "#eef1f5",
-                "primary-fixed-dim": "#a3c9ff",
-                "on-surface-variant": "#404752",
-                "tertiary-container": "#0a8575",
-                "on-primary": "#ffffff",
-                "surface-bright": "#f7fafe",
-                "secondary": "#505f79",
-                "surface-container": "#ebeef2",
-                "on-secondary-fixed-variant": "#394760",
-                "on-surface": "#181c1f",
-                "secondary-fixed-dim": "#b8c7e5",
-                "secondary-fixed": "#d5e3ff",
-                "tertiary-fixed": "#91f4e1",
-                "surface-variant": "#e0e3e7",
-                "inverse-surface": "#2d3134",
-                "on-error": "#ffffff",
-                "error": "#ba1a1a",
-                "surface-dim": "#d7dade",
-                "secondary-container": "#d1e0ff",
-                "tertiary": "#006a5c",
-                "surface-container-highest": "#e0e3e7",
-                "surface-container-low": "#f1f4f8",
-                "outline": "#717783",
-                "surface-container-high": "#e5e8ec",
-                "on-background": "#181c1f",
-                "on-primary-fixed": "#001c39",
-                "on-primary-container": "#ffffff",
-                "primary": "#005faa",
-                "error-container": "#ffdad6",
-                "on-secondary-fixed": "#0c1c32",
-                "tertiary-fixed-dim": "#75d8c5",
-                "on-secondary": "#ffffff",
-                "primary-container": "#0078d4",
-                "surface": "#f7fafe",
-                "on-primary-fixed-variant": "#004883",
-                "on-tertiary-container": "#ffffff",
-                "outline-variant": "#c0c7d4"
-              },
-              borderRadius: {
-                DEFAULT: "0.25rem",
-                lg: "0.5rem",
-                xl: "0.75rem",
-                full: "9999px"
-              },
-              spacing: {
-                base: "4px",
-                lg: "24px",
-                "container-max": "1440px",
-                sm: "8px",
-                md: "16px",
-                xs: "4px",
-                gutter: "16px",
-                xl: "32px"
-              },
-              fontFamily: {
-                "headline-xl": ["Public Sans"],
-                "mono-md": ["JetBrains Mono"],
-                "label-md": ["Public Sans"],
-                "body-md": ["Public Sans"],
-                "headline-md": ["Public Sans"],
-                "body-lg": ["Public Sans"],
-                "body-sm": ["Public Sans"],
-                "headline-lg": ["Public Sans"]
-              },
-              fontSize: {
-                "headline-xl": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
-                "mono-md": ["13px", { lineHeight: "20px", fontWeight: "400" }],
-                "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }],
-                "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-                "headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }],
-                "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-                "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }],
-                "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "600" }]
-              }
-            }
-          }
-        }
-      </script>
 <style>
         [data-lucide],
         svg.lucide {
@@ -131,6 +37,8 @@
           *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
 </style>
+<link href="vendor/tailwind.css" rel="stylesheet"/>
+<link href="vendor/ui-kit.css" rel="stylesheet"/>
 </head>
 <body class="bg-background text-on-surface font-body-md h-screen overflow-hidden flex">
 <a class="skip-link" href="#main-content" data-i18n="skip">Saltar al contenido</a>
@@ -261,7 +169,7 @@
 </div>
 </header>
 
-<main id="main-content" class="flex-1 mt-16 overflow-y-auto p-lg pointer-events-none select-none blur-[2px] opacity-60">
+<main id="main-content" class="flex-1 mt-16 overflow-y-auto p-lg">
 <div class="max-w-container-max mx-auto flex flex-col gap-lg">
 <div>
 <h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight" data-i18n="tool.approve">Aprobación de herramienta</h2>
@@ -279,47 +187,6 @@
 </div>
 </div>
 </main>
-</div>
-
-<div class="fixed inset-0 z-[100] bg-on-surface/50 backdrop-blur-md flex items-center justify-center p-md" role="dialog" aria-modal="true" aria-labelledby="tool-approval-title">
-<div class="bg-surface-container-lowest/90 backdrop-blur-[24px] border border-outline-variant/40 rounded-xl shadow-[0px_8px_32px_rgba(27,42,65,0.12)] w-full max-w-[520px] p-xl flex flex-col gap-lg">
-<div class="flex gap-md items-start">
-<div class="w-12 h-12 rounded-full bg-error-container flex items-center justify-center flex-shrink-0 ring-4 ring-error-container/30">
-<i data-lucide="triangle-alert" class="icon-xl text-error"></i>
-</div>
-<div class="pt-1">
-<h2 id="tool-approval-title" class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight leading-tight">Dangerous Tool Approval Required</h2>
-</div>
-</div>
-
-<div class="flex flex-col gap-md pl-0 sm:pl-[64px]">
-<div class="bg-surface-container-low/80 rounded-lg p-md border border-outline-variant/40 flex flex-col gap-sm">
-<div class="grid grid-cols-[80px_1fr] items-center gap-sm">
-<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Tool</span>
-<span class="font-mono-md text-mono-md text-on-surface font-semibold bg-surface-variant/50 px-1.5 py-0.5 rounded text-[14px] w-fit">hydra</span>
-</div>
-<div class="grid grid-cols-[80px_1fr] items-center gap-sm">
-<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Args</span>
-<span class="font-mono-md text-mono-md text-on-surface bg-surface-variant/50 px-1.5 py-0.5 rounded break-all w-fit">-P /wordlist -t 16</span>
-</div>
-</div>
-<div class="flex items-start gap-sm p-sm bg-error/5 rounded border border-error/20">
-<i data-lucide="info" class="text-error mt-0.5"></i>
-<p class="font-body-md text-body-md text-error font-medium leading-relaxed">
-<strong class="font-semibold block mb-0.5">Reasoning:</strong>
-Brute forcing production endpoint may cause service degradation.
-</p>
-</div>
-</div>
-
-<div class="flex items-center justify-end gap-md pt-sm mt-sm border-t border-outline-variant/20">
-<a class="px-lg py-2 rounded font-label-md text-label-md border border-outline-variant text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface transition-colors" href="engagement.html">Rechazar</a>
-<a class="px-lg py-2 rounded font-label-md text-label-md bg-primary-container text-on-primary-container hover:bg-primary transition-colors flex items-center gap-2 shadow-sm" href="engagement.html">
-<i data-lucide="shield-check" class="icon-md"></i>
-Aprobar
-</a>
-</div>
-</div>
 </div>
 
 <script>
