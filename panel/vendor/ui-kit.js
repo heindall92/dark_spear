@@ -63,20 +63,16 @@
     "osint.html": ["binoculars", "nav.osint", "Lo que cualquiera puede averiguar del objetivo desde fuera.", "What anyone can learn about the target from outside."],
     "ad-assessment.html": ["network", "nav.ad", "Hallazgos sobre Active Directory, agrupados por dominio, controladores e identidades.", "Active Directory findings, grouped by domain, controllers and identities."],
     "attack-graph.html": ["share-2", "nav.graph", "Dibuja cómo se conectan los hallazgos. Pulsa un nodo para ver su evidencia.", "Shows how findings connect. Select a node to see its evidence."],
-    "graph-evidence.html": ["share-2", "evidence.title", "La evidencia que hay detrás de un nodo del grafo.", "The evidence behind a graph node."],
     "mitre.html": ["swords", "nav.mitre", "Traduce los hallazgos a técnicas de MITRE ATT&CK.", "Maps findings to MITRE ATT&CK techniques."],
     "assets.html": ["boxes", "nav.assets", "Dominios, equipos y servicios vistos durante los análisis.", "Domains, hosts and services seen during scans."],
     "start-engagement.html": ["plus", "nav.newScan", "Define objetivo y alcance antes de lanzar nada. Trabaja solo sobre sistemas con autorización escrita.", "Set target and scope before launching anything. Only work on systems with written authorization."],
-    "tool-approval.html": ["shield-check", "tool.approve", "Una acción sensible espera tu visto bueno. Si dudas, recházala.", "A sensitive action is waiting for your approval. If in doubt, reject it."],
-    "verification-request.html": ["badge-check", "verify.title", "Pide que se compruebe un arreglo ya aplicado.", "Ask for an applied fix to be checked."],
-    "remediation-complete.html": ["circle-check", "rem.done", "Confirma el cierre de un hallazgo.", "Confirms that a finding is closed."],
     "notifications.html": ["bell", null, "Avisos guardados en este navegador. En Ajustes eliges cuáles recibir.", "Alerts stored in this browser. Choose which ones you get in Settings.", "Notificaciones", "Notifications"],
     "settings.html": ["settings", "nav.settings", "Aspecto, idioma, organización y clasificación. La organización y la clasificación salen en el informe.", "Appearance, language, organization and classification. The last two appear in the report."],
     "profile.html": ["user-round", "profile.title", "Tu nombre, rol y foto. Salen como auditor en el informe.", "Your name, role and photo. They appear as the auditor in the report."],
     "help-center.html": ["circle-question-mark", "nav.help", "Guías y respuestas sobre la consola.", "Guides and answers about the console."],
   };
   // Se abren desde otra pantalla: sueltas no muestran nada
-  var CONTEXTUAL = ["finding-detail.html", "remediation-detail.html", "graph-evidence.html", "tool-approval.html", "verification-request.html", "remediation-complete.html"];
+  var CONTEXTUAL = ["finding-detail.html", "remediation-detail.html"];
 
   function pageName(p) {
     var d = PAGES[p];

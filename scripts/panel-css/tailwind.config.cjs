@@ -1,7 +1,7 @@
 const path = require("path");
 const panel = path.resolve(__dirname, "../../panel");
 
-/** Configuración única del panel (antes repetida en las 31 páginas). */
+/** Configuración única del panel (antes repetida en todas las páginas). */
 module.exports = {
   darkMode: "class",
   content: [

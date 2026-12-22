@@ -436,7 +436,7 @@ html.dark .text-\[\#B93815\] {
 
 /* ============================================================
    Acabado v2 — elevación, radios y microinteracción compartidos.
-   Vive aquí porque tokens.css ya se enlaza en las 31 páginas:
+   Vive aquí porque tokens.css ya se enlaza en todas las páginas:
    un solo punto propaga el acabado a todo el chrome uniforme.
    ============================================================ */
 :root {

@@ -50,11 +50,7 @@ PARENT = {
     "findings-summary.html": "reporting.html",
     "report-preview.html": "reporting.html",
     "finding-detail.html": "vulnerabilities.html",
-    "graph-evidence.html": "attack-graph.html",
     "remediation-detail.html": "critical-findings.html",
-    "remediation-complete.html": "critical-findings.html",
-    "verification-request.html": "critical-findings.html",
-    "tool-approval.html": "engagement.html",
     "start-engagement.html": "active-scans.html",
 }
 

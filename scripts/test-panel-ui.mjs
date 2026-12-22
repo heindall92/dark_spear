@@ -34,6 +34,13 @@ for (const p of pages) {
 }
 check(!remote.length, "ninguna página carga recursos externos ni inexistentes " + remote.slice(0, 3).join(" | "));
 
+{
+  const dead = [];
+  const files = [...pages, ...readdirSync(join(panel, "vendor")).filter((f) => f.endsWith(".js") && !f.startsWith("engine")).map((f) => "vendor/" + f)];
+  for (const f of files) for (const m of read(f).matchAll(/(?:href=|go\(|action=|location(?:\.href)? = )\\?["']([a-z-]+\.html)\b/g)) if (!existsSync(join(panel, m[1]))) dead.push(f + " → " + m[1]);
+  check(!dead.length, "ningún enlace lleva a una página que no existe " + [...new Set(dead)].slice(0, 5).join(", "));
+}
+
 const src = read("vendor/i18n.js");
 const dict = {};
 {
@@ -379,6 +386,53 @@ try {
     check(await s.page.locator(".rpt-evo").count() === 0, "el primer escaneo no lleva apartado de evolución");
     scenario = "";
     check(!s.errors.length, "sin errores de JavaScript al comparar " + s.errors.slice(0, 2));
+    await s.ctx.close();
+  }
+
+  // Modo demo: todas las páginas con datos inventados y sin una sola petición al motor
+  await Promise.all([["es", "light", { w: 390, h: 844, touch: true }], ["en", "dark", {}]].map(async ([lang, theme, size]) => {
+    const s = await open({ lang, theme, ...size });
+    const calls = [];
+    s.page.on("request", (r) => { const u = new URL(r.url()); if (r.method() === "POST" || !/\.\w+$/.test(u.pathname) || u.pathname.includes("/vendor/engine/")) calls.push(r.url()); });
+    await s.go("help-center.html", 100);
+    await s.page.evaluate(() => { sessionStorage.setItem("ds-engagement-id", "real"); localStorage.setItem("ds-tasks", '{"real|x":[0]}'); });
+    calls.length = 0;
+    await s.go("index.html?demo=1", 900);
+    check(/hallazgos no pueden esperar|findings can't wait|cannot wait/i.test(await s.page.locator("#dash-title").innerText()) && !s.page.url().includes("demo="), `demo ${lang}: el inicio se llena ` + await s.page.locator("#dash-title").innerText());
+    const bad = [];
+    for (const p of pages) {
+      await s.go(p, 250);
+      const r = await s.page.evaluate(() => ({ badge: !!document.querySelector(".ds-demo")?.getClientRects().length, over: document.documentElement.scrollWidth - innerWidth }));
+      if (!r.badge || r.over > 1) bad.push(p + JSON.stringify(r));
+    }
+    check(!bad.length, `demo ${lang}: las ${pages.length} páginas llevan la marca y no desbordan ` + bad.slice(0, 3));
+    await s.go("active-scans.html", 400);
+    check(await s.page.locator("#active-scans-history tr").count() === 4 && await s.page.locator('#active-scans-history a[href^="compare"]').count() === 2, `demo ${lang}: el historial enseña los cuatro escaneos`);
+    await s.go("compare.html", 700);
+    check((await s.page.locator("[data-view] b").allInnerTexts()).join() === "2,6,3", `demo ${lang}: hay comparación ` + await s.page.locator("[data-view] b").allInnerTexts());
+    await s.go("ad-assessment.html?scan=demo-ad-1", 700);
+    check(/corp\.demo\.test/.test(await s.page.locator("#panel-ad-body").innerText()), `demo ${lang}: Active Directory tiene datos`);
+    await s.go("comprehensive-report.html?scan=demo-shop-3", 1200);
+    check(/datos inventados|made-up data/i.test(await s.page.locator(".pdf-doc").innerText()), `demo ${lang}: el informe avisa en la portada`);
+    await s.go("start-engagement.html", 300);
+    await s.page.fill("#target", "x.test");
+    await s.page.locator("#primary-cta").click();
+    check(/demo/i.test(await s.page.locator("#ds-toast").innerText()) && s.page.url().endsWith("start-engagement.html"), `demo ${lang}: no lanza escaneos`);
+    await s.page.evaluate(() => { const t = JSON.parse(localStorage.getItem("ds-tasks")); t["demo-shop-3|x"] = [0]; localStorage.setItem("ds-tasks", JSON.stringify(t)); });
+    check(!calls.length && !s.external.length, `demo ${lang}: ninguna petición al motor ni a Internet ` + calls.slice(0, 2) + s.external.slice(0, 2));
+    await s.page.locator(".ds-demo").click();
+    await s.page.waitForTimeout(700);
+    const after = await s.page.evaluate(() => ({ id: sessionStorage.getItem("ds-engagement-id"), tasks: localStorage.getItem("ds-tasks"), url: sessionStorage.getItem("ds-engine-url"), left: Object.keys(sessionStorage).filter((k) => /demo/.test(k)).length + (JSON.stringify(sessionStorage).includes("demo-shop") ? 1 : 0), badge: !!document.querySelector(".ds-demo") }));
+    check(after.id === "real" && after.tasks === '{"real|x":[0]}' && after.url === base.replace(/\/$/, "") && !after.left && !after.badge, `demo ${lang}: al salir vuelven los datos reales y no queda rastro ` + JSON.stringify(after));
+    check(!s.errors.length, `demo ${lang}: sin errores de JavaScript ` + [...new Set(s.errors)].slice(0, 2));
+    await s.ctx.close();
+  }));
+  {
+    scenario = "empty";
+    const s = await open();
+    await s.go("index.html", 700);
+    check(await s.page.locator('#dash-actions a[href="index.html?demo=1"]').count() === 1, "sin escaneos, el inicio ofrece la demo");
+    scenario = "";
     await s.ctx.close();
   }
 
