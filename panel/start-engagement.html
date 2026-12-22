@@ -56,139 +56,70 @@
 </head>
 <body class="bg-background text-on-surface font-body-md h-screen overflow-hidden flex">
 <a class="skip-link" href="#main-content" data-i18n="skip">Saltar al contenido</a>
-<nav data-app-nav class="bg-white fixed left-0 top-0 h-screen w-64 border-r border-outline-variant/30 shadow-sm flex flex-col py-md z-50">
-<button type="button" class="sidebar-edge-toggle" data-sidebar-toggle aria-expanded="true" data-i18n-aria="aria.sidebarHide"><i data-lucide="chevron-left" class="icon-sm"></i></button>
-<div class="px-md mb-xl flex items-center gap-sm" data-brand-row>
-<img class="brand-mark" src="vendor/logo.png" width="40" height="40" alt="Dark Spear"/>
-<div class="brand-copy">
-<p class="font-headline-md text-headline-md font-bold text-primary leading-tight" data-i18n="brand">Dark Spear</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant leading-tight" data-i18n="brand.tagline">Consola SecOps</p>
+<nav data-app-nav class="ds-side" data-i18n-aria="aria.mainNav" aria-label="Principal">
+<a class="ds-brand" href="index.html"><img src="vendor/logo-mark.webp" width="38" height="38" alt=""/><span><b data-i18n="brand">Dark Spear</b><small data-i18n="brand.tagline">Consola SecOps</small></span></a>
+<div class="ds-side-list" data-nav-list>
+<div class="ds-group">
+<a href="index.html"><i data-lucide="layout-dashboard"></i><span data-i18n="nav.dashboard">Inicio</span></a>
+</div>
+<div class="ds-group">
+<p data-i18n="nav.secScan">Escaneo</p>
+<a href="active-scans.html" aria-current="page"><i data-lucide="radar"></i><span data-i18n="nav.scans">Escaneos</span></a>
+<a href="engagement.html"><i data-lucide="activity"></i><span data-i18n="nav.engagement">Sesión en vivo</span></a>
+</div>
+<div class="ds-group">
+<p data-i18n="nav.secFindings">Hallazgos</p>
+<a href="vulnerabilities.html"><i data-lucide="bug"></i><span data-i18n="nav.vulns">Vulnerabilidades</span></a>
+<a href="critical-findings.html"><i data-lucide="triangle-alert"></i><span data-i18n="nav.critical">Críticos y altos</span></a>
+<a href="assets.html"><i data-lucide="server"></i><span data-i18n="nav.assets">Activos</span></a>
+</div>
+<div class="ds-group">
+<p data-i18n="nav.secAnalysis">Análisis</p>
+<a href="osint.html"><i data-lucide="binoculars"></i><span data-i18n="nav.osint">OSINT</span></a>
+<a href="ad-assessment.html"><i data-lucide="network"></i><span data-i18n="nav.ad">Active Directory</span></a>
+<a href="attack-graph.html"><i data-lucide="share-2"></i><span data-i18n="nav.graph">Grafo de ataque</span></a>
+<a href="kill-chain.html"><i data-lucide="git-branch"></i><span data-i18n="nav.killchain">Kill Chain</span></a>
+<a href="mitre.html"><i data-lucide="shield"></i><span data-i18n="nav.mitre">MITRE ATT&amp;CK</span></a>
+</div>
+<div class="ds-group">
+<p data-i18n="nav.secReport">Informe y cumplimiento</p>
+<a href="reporting.html"><i data-lucide="file-text"></i><span data-i18n="nav.reporting">Informes</span></a>
+<a href="remediation-plan.html"><i data-lucide="list-checks"></i><span data-i18n="nav.remPlan">Plan de remediación</span></a>
+<a href="remediation-metrics.html"><i data-lucide="gauge"></i><span data-i18n="nav.metrics">Métricas de cierre</span></a>
+<a href="gdpr-alignment.html"><i data-lucide="scale"></i><span data-i18n="nav.gdpr">Alineación RGPD</span></a>
+<a href="maturity-index.html"><i data-lucide="grid-3x3"></i><span data-i18n="nav.maturity">Matriz de riesgos</span></a>
 </div>
 </div>
-<div class="flex-1 flex flex-col gap-base px-sm overflow-y-auto">
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="index.html">
-<i data-lucide="layout-dashboard"></i>
-<span data-i18n="nav.dashboard">Dashboard</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="remediation-metrics.html">
-<i data-lucide="gauge"></i>
-<span data-i18n="nav.metrics">Métricas de remediación</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="engagement.html">
-<i data-lucide="activity"></i>
-<span data-i18n="nav.engagement">Engagement activo</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="active-scans.html">
-<i data-lucide="radar"></i>
-<span data-i18n="nav.scans">Escaneos activos</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="vulnerabilities.html">
-<i data-lucide="bug"></i>
-<span data-i18n="nav.vulns">Vulnerabilidades</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="critical-findings.html">
-<i data-lucide="triangle-alert"></i>
-<span data-i18n="nav.critical">Hallazgos críticos</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="reporting.html">
-<i data-lucide="chart-column"></i>
-<span data-i18n="nav.reporting">Informes</span>
-</a>
-
-<div class="border-t border-outline-variant/30 mx-sm my-xs pt-sm flex flex-col gap-base">
-<p class="px-md pb-xs font-label-md text-label-md text-on-surface-variant uppercase tracking-wide" data-i18n="nav.govSection">Gobernanza</p>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="gdpr-alignment.html" data-nav-page="gdpr-alignment.html">
-<i data-lucide="scale"></i>
-<span data-i18n="nav.gdpr">Alineación RGPD</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="maturity-index.html" data-nav-page="maturity-index.html">
-<i data-lucide="grid-3x3"></i>
-<span data-i18n="nav.maturity">Matriz de riesgos</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="remediation-plan.html" data-nav-page="remediation-plan.html">
-<i data-lucide="list-checks"></i>
-<span data-i18n="nav.remPlan">Plan de remediación</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="kill-chain.html" data-nav-page="kill-chain.html">
-<i data-lucide="git-branch"></i>
-<span data-i18n="nav.killchain">Kill Chain</span>
-</a>
-</div>
-
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="osint.html">
-<i data-lucide="binoculars"></i>
-<span data-i18n="nav.osint">OSINT</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="ad-assessment.html"><i data-lucide="network"></i><span data-i18n="nav.ad">Active Directory</span></a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="attack-graph.html">
-<i data-lucide="share-2"></i>
-<span data-i18n="nav.graph">Grafo de ataque</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="mitre.html">
-<i data-lucide="swords"></i>
-<span data-i18n="nav.mitre">MITRE ATT&CK</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="assets.html">
-<i data-lucide="boxes"></i>
-<span data-i18n="nav.assets">Activos</span>
-</a>
-</div>
-<div class="mt-auto px-md flex flex-col gap-md">
-<a href="start-engagement.html" class="w-full py-sm px-md bg-[#0078D4] hover:bg-surface-tint text-white font-label-md text-label-md rounded-lg flex items-center justify-center gap-sm transition-colors shadow-sm ring-2 ring-primary-container/30" aria-current="page">
-<i data-lucide="plus" class="icon-md"></i> <span data-i18n="nav.newScan">Nuevo escaneo</span>
-            </a>
-<div class="sidebar-prefs">
-<div class="ios-row">
-<span class="ios-row-label"><i data-lucide="moon" class="icon-sm" data-pref-icon="theme"></i><span class="ios-row-text" data-pref-label="theme">Oscuro</span></span>
-<button type="button" class="ios-switch" data-switch="theme" role="switch" aria-checked="false" data-i18n-aria="aria.themeSwitch"><span class="ios-switch-knob"></span></button>
-</div>
-<div class="ios-row">
-<span class="ios-row-label"><span class="ios-row-text font-mono-md text-[11px] tracking-wide" data-pref-code="lang">ES</span><span class="ios-row-text" data-pref-label="lang">Español</span></span>
-<button type="button" class="ios-switch" data-switch="lang" role="switch" aria-checked="false" data-i18n-aria="aria.langSwitch"><span class="ios-switch-knob"></span></button>
-</div>
-</div><div class="border-t border-outline-variant/30 pt-sm mt-sm">
-<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="settings.html">
-<i data-lucide="settings"></i>
-<span class="font-body-sm text-body-sm" data-i18n="nav.settings">Ajustes</span>
-</a>
-<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="help-center.html">
-<i data-lucide="circle-question-mark"></i>
-<span class="font-body-sm text-body-sm" data-i18n="nav.help">Centro de ayuda</span>
-</a>
-<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="#">
-<i data-lucide="log-out"></i>
-<span class="font-body-sm text-body-sm" data-i18n="nav.signOut">Cerrar sesión</span>
-</a>
-</div>
+<div class="ds-side-foot">
+<a class="ds-account" href="profile.html"><span class="ds-ava" data-operator-avatar>DS</span><span><b data-operator-name data-i18n="nav.profile">Tu perfil</b><small data-operator-role data-i18n="nav.profileHint">Nombre, foto y cargo</small></span></a>
 </div>
 </nav>
+<nav class="ds-tabs" data-i18n-aria="aria.tabNav" aria-label="Pestañas">
+<a href="index.html"><i data-lucide="layout-dashboard"></i><span data-i18n="nav.dashboard">Inicio</span></a>
+<a href="active-scans.html" aria-current="page"><i data-lucide="radar"></i><span data-i18n="nav.scans">Escaneos</span></a>
+<a href="vulnerabilities.html"><i data-lucide="bug"></i><span data-i18n="nav.secFindings">Hallazgos</span></a>
+<a href="reporting.html"><i data-lucide="file-text"></i><span data-i18n="nav.reporting">Informes</span></a>
+<button type="button" data-more-open aria-haspopup="dialog"><i data-lucide="ellipsis"></i><span data-i18n="nav.more">Más</span></button>
+</nav>
 
-<div data-app-shell class="flex-1 ml-64 flex flex-col h-screen overflow-hidden bg-gradient-to-br from-background to-secondary-fixed">
-<header data-app-header class="bg-white fixed top-0 right-0 left-64 h-16 border-b border-outline-variant/30 shadow-sm flex items-center justify-between px-lg z-40">
-<div class="relative w-96">
-<i data-lucide="search" class="absolute left-sm top-1/2 -translate-y-1/2 text-outline pointer-events-none"></i>
-<input class="w-full pl-xl pr-sm py-sm bg-surface-container-lowest border border-outline-variant/50 rounded-lg font-body-sm text-body-sm focus:outline-none focus:border-b-2 focus:border-b-[#0078D4] focus:rounded-b-none transition-all text-on-surface placeholder:text-outline/70" placeholder="Search findings, assets, or scans..." data-i18n-placeholder="search.placeholder" type="text"/>
-</div>
-<div class="flex items-center gap-md">
-<button class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors relative" type="button" aria-label="Notifications" data-i18n-aria="aria.notifications" type="button" aria-label="Notifications" data-i18n-aria="aria.notifications">
-<i data-lucide="bell"></i>
-<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full border border-white hidden"></span>
-</button>
-<a class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors" href="settings.html" aria-label="Settings" data-i18n-aria="aria.settings">
-<i data-lucide="settings"></i>
-</a>
-<div class="w-8 h-8 rounded-full bg-secondary-container overflow-hidden border border-outline-variant/30 cursor-pointer">
-<div class="w-full h-full flex items-center justify-center bg-primary-container/15 text-primary font-label-md" aria-hidden="true">DS</div>
-</div>
-</div>
+<div data-app-shell class="flex-1 ml-64 flex flex-col h-screen overflow-hidden bg-background">
+<header data-app-header class="ds-top">
+<button type="button" class="k-iconbtn ds-wide" data-sidebar-toggle aria-expanded="true" data-i18n-aria="aria.sidebarHide" aria-label="Ocultar menú"><i data-lucide="panel-left-close"></i></button>
+<a class="ds-brand-m" href="index.html" aria-label="Dark Spear"><img src="vendor/logo-mark.webp" width="34" height="34" alt=""/><b>Dark Spear</b></a>
+<button type="button" class="k-search" aria-haspopup="dialog" data-i18n-aria="search.placeholder" aria-label="Buscar"><i data-lucide="search"></i><span data-i18n="search.placeholder">Buscar</span><kbd class="k-kbd">Ctrl K</kbd></button>
+<span class="ds-grow"></span>
+<div class="ds-lang ds-wide" role="group" data-i18n-aria="aria.langSwitch" aria-label="Idioma"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+<button type="button" class="ds-theme ds-wide" data-switch="theme" role="switch" aria-checked="false" data-i18n-aria="aria.themeSwitch" aria-label="Tema"><i data-lucide="sun"></i><i data-lucide="moon"></i><span></span></button>
+<span class="ds-help-slot" data-help-slot></span>
+<a class="k-iconbtn ds-bell" href="notifications.html" data-i18n-aria="aria.notifications" aria-label="Avisos"><i data-lucide="bell"></i><span class="bg-error hidden"></span></a>
+<a class="k-iconbtn ds-wide" href="settings.html" data-i18n-aria="aria.settings" aria-label="Ajustes"><i data-lucide="settings"></i></a>
+<a class="ds-new" href="start-engagement.html" data-i18n-aria="nav.newScan" aria-label="Nuevo escaneo" aria-current="page"><i data-lucide="plus"></i><span data-i18n="nav.newScan">Nuevo escaneo</span></a>
 </header>
 
-<main id="main-content" class="flex-1 mt-16 overflow-y-auto p-lg flex items-center justify-center">
-<form class="glass-panel w-full max-w-3xl rounded-xl p-xl ambient-shadow flex flex-col gap-xl" id="start-form" novalidate action="#" method="post" onsubmit="event.preventDefault(); return false;">
-<div class="flex flex-col gap-base">
-<h2 class="font-headline-xl text-headline-xl text-on-surface" data-i18n="start.title">Initiate Engagement</h2>
-<p class="font-body-md text-body-md text-on-surface-variant" data-i18n="start.lead">Define nombre, target y si usas IA o solo playbook; luego inicia el análisis.</p>
-<div id="engine-banner" class="rounded-lg border border-outline-variant/40 bg-surface-container-low px-md py-sm font-body-sm text-on-surface" hidden></div>
+<main id="main-content" class="flex-1 mt-16 overflow-y-auto p-lg">
+<div class="ds-page">
+<div class="ds-title"><div><h1 data-i18n="start.title">Nuevo escaneo</h1><p data-i18n="start.lead">Di qué vas a probar y hasta dónde puedes llegar. Lo demás es opcional.</p></div></div>
+<div id="engine-banner" class="ds-note" hidden></div>
 <div id="file-protocol-banner" class="rounded-lg border border-error/40 bg-error-container px-md py-md font-body-sm text-on-error-container" hidden>
 <p class="font-headline-md text-headline-md mb-xs">Estás abriendo el panel como archivo (<code>file://</code>)</p>
 <p>Dark Spear no funciona así: el navegador bloquea el motor y no hay sesión con el bridge. Hay que servir el panel en local.</p>
@@ -197,114 +128,80 @@
 <li>Abre <a class="underline font-semibold" href="http://127.0.0.1:8080/start-engagement.html">http://127.0.0.1:8080/start-engagement.html</a> (deja el <code>file://</code>)</li>
 </ol>
 </div>
+<form class="ds-launch" id="start-form" novalidate action="#" method="post" onsubmit="event.preventDefault(); return false;">
+<div class="ds-stack">
+<section class="ds-card">
+<h2 data-i18n="start.secTarget">Objetivo</h2>
+<div class="ds-field">
+<label for="engagement-name"><span data-i18n="start.name">Nombre</span> <span class="text-error" aria-hidden="true">*</span></label>
+<input id="engagement-name" name="engagement-name" required class="fluent-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tienda online, tercer trimestre" data-i18n-placeholder="start.phName" aria-describedby="engagement-name-hint"/>
+<p id="engagement-name-hint" data-i18n="start.nameHint">Se muestra en todas las tarjetas.</p>
 </div>
-
-<hr class="border-t border-surface-variant/50 w-full"/>
-
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="engagement-name"><span data-i18n="start.name">Nombre / objetivo</span> <span class="text-error" aria-hidden="true">*</span></label>
-<input id="engagement-name" name="engagement-name" required class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" placeholder="e.g., DVWA lab Q3 — OSINT + web" type="text" autocomplete="off"/>
-<p class="font-body-sm text-body-sm text-on-surface-variant" data-i18n="start.nameHint">Se muestra en todas las tarjetas (OSINT, MITRE, Findings, Reporting…).</p>
+<div class="ds-two">
+<div class="ds-field">
+<label for="target"><span data-i18n="start.targetLabel">Dirección</span> <span class="text-error" aria-hidden="true">*</span></label>
+<input id="target" name="target" required class="fluent-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="shop.ejemplo.com" data-i18n-placeholder="start.phTarget" aria-describedby="target-hint"/>
+<p id="target-hint" data-i18n="start.targetHint">URL, dominio, IP o IP:puerto.</p>
 </div>
-
-<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="target">Target <span class="text-error" aria-hidden="true">*</span></label>
-<input id="target" name="target" required class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" placeholder="e.g., 127.0.0.1:8888" type="text" autocomplete="off"/>
-</div>
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="scope">Scope <span class="text-error" aria-hidden="true">*</span></label>
-<input id="scope" name="scope" required class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" placeholder="e.g., 127.0.0.1" type="text" autocomplete="off"/>
+<div class="ds-field">
+<label for="scope"><span data-i18n="start.scopeLabel">Alcance autorizado</span> <span class="text-error" aria-hidden="true">*</span></label>
+<input id="scope" name="scope" required class="fluent-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="*.ejemplo.com" data-i18n-placeholder="start.phScope" aria-describedby="scope-hint"/>
+<p id="scope-hint" data-i18n="start.scopeHint">El motor no sale de aquí.</p>
 </div>
 </div>
-
-<hr class="border-t border-surface-variant/50 w-full"/>
-
-<div class="flex flex-col gap-md rounded-lg border border-outline-variant/40 bg-surface-container-low/40 p-md">
-<div class="flex items-start justify-between gap-md">
-<div class="min-w-0">
-<p class="font-headline-md text-headline-md text-on-surface flex items-center gap-sm">
-<i data-lucide="network" class="text-secondary"></i>
-<span data-i18n="start.adTitle">Active Directory (opcional)</span>
-</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-i18n="start.adLead">Credenciales de dominio para Fase 2+ (SPN, Certipy, WinRM check). Solo en esta sesión del navegador; no se guardan en disco. Sin ellas: AS-REP -no-pass si Fase 1 enumeró usuarios.</p>
-</div>
-<label class="relative inline-flex items-center cursor-pointer shrink-0" for="use-ad">
-<input id="use-ad" type="checkbox" class="sr-only peer" role="switch" aria-checked="false" data-i18n-aria="start.adToggleAria"/>
-<span class="w-11 h-6 bg-surface-variant peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/40 rounded-full peer peer-checked:bg-primary-container after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></span>
-</label>
-</div>
-<p id="ad-mode-hint" class="font-body-sm text-body-sm text-on-surface-variant" data-i18n="start.adOffHint">Desactivado: collection AD sin credenciales de dominio (null session / AS-REP -no-pass).</p>
+</section>
+<section class="ds-card">
+<h2 data-i18n="start.secAccess">Accesos</h2>
+<p class="ds-sub" data-i18n="start.secAccessLead">Opcional. Se usan solo en esta sesión del navegador y no se guardan en disco.</p>
+<div class="ds-opt">
+<label for="use-ad"><i data-lucide="network"></i><span><b data-i18n="start.adTitle">Active Directory</b><small data-i18n="start.adLead">Credenciales de dominio para Fase 2+ (SPN, Certipy, WinRM check). Solo en esta sesión del navegador; no se guardan en disco. Sin ellas: AS-REP -no-pass si Fase 1 enumeró usuarios.</small></span>
+<input id="use-ad" type="checkbox" class="ds-switch" role="switch" aria-checked="false" data-i18n-aria="start.adToggleAria"/></label>
+<p id="ad-mode-hint" class="ds-opt-hint" data-i18n="start.adOffHint">Desactivado: se recoge información de AD sin credenciales de dominio (null session / AS-REP -no-pass).</p>
 <div id="ad-fields-block" class="hidden flex flex-col gap-md" hidden style="display:none">
 <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="ad-domain" data-i18n="start.adDomain">Dominio</label>
-<input id="ad-domain" name="ad-domain" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" placeholder="CORP.LOCAL" type="text" autocomplete="off"/>
+<div class="ds-field">
+<label for="ad-domain" data-i18n="start.adDomain">Dominio</label>
+<input id="ad-domain" name="ad-domain" class="fluent-input" placeholder="CORP.LOCAL" type="text" autocomplete="off"/>
 </div>
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="ad-user" data-i18n="start.adUser">Usuario</label>
-<input id="ad-user" name="ad-user" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" placeholder="alice" type="text" autocomplete="off"/>
+<div class="ds-field">
+<label for="ad-user" data-i18n="start.adUser">Usuario</label>
+<input id="ad-user" name="ad-user" class="fluent-input" placeholder="alice" type="text" autocomplete="off"/>
 </div>
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="ad-password" data-i18n="start.adPassword">Contraseña</label>
-<input id="ad-password" name="ad-password" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" placeholder="••••••••" type="password" autocomplete="off"/>
-</div>
-</div>
+<div class="ds-field">
+<label for="ad-password" data-i18n="start.adPassword">Contraseña</label>
+<input id="ad-password" name="ad-password" class="fluent-input" placeholder="••••••••" type="password" autocomplete="off"/>
 </div>
 </div>
-
-<div class="flex flex-col gap-md rounded-lg border border-outline-variant/40 bg-surface-container-low/40 p-md">
-<div class="flex items-start justify-between gap-md">
-<div class="min-w-0">
-<p class="font-headline-md text-headline-md text-on-surface flex items-center gap-sm">
-<i data-lucide="log-in" class="text-secondary"></i>
-<span data-i18n="start.webLoginTitle">Login web (opcional)</span>
-</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-i18n="start.webLoginLead">Credenciales de aplicación web para autenticar antes de Fase 1 (detección de form de login + CSRF). Solo en esta sesión del navegador; no se guardan en disco.</p>
 </div>
-<label class="relative inline-flex items-center cursor-pointer shrink-0" for="use-web-login">
-<input id="use-web-login" type="checkbox" class="sr-only peer" role="switch" aria-checked="false" data-i18n-aria="start.webToggleAria"/>
-<span class="w-11 h-6 bg-surface-variant peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/40 rounded-full peer peer-checked:bg-primary-container after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></span>
-</label>
 </div>
-<p id="web-login-mode-hint" class="font-body-sm text-body-sm text-on-surface-variant" data-i18n="start.webOffHint">Desactivado: el playbook no intentará autenticarse en la app web.</p>
+<div class="ds-opt">
+<label for="use-web-login"><i data-lucide="log-in"></i><span><b data-i18n="start.webLoginTitle">Login web</b><small data-i18n="start.webLoginLead">Credenciales de aplicación web para autenticar antes de Fase 1 (detección de form de login + CSRF). Solo en esta sesión del navegador; no se guardan en disco.</small></span>
+<input id="use-web-login" type="checkbox" class="ds-switch" role="switch" aria-checked="false" data-i18n-aria="start.webToggleAria"/></label>
+<p id="web-login-mode-hint" class="ds-opt-hint" data-i18n="start.webOffHint">Desactivado: el playbook no intentará autenticarse en la app web.</p>
 <div id="web-login-fields-block" class="hidden flex flex-col gap-md" hidden style="display:none">
 <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="web-login-url" data-i18n="start.webLoginUrl">URL de login</label>
-<input id="web-login-url" name="web-login-url" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" placeholder="https://target.com/login" type="text" autocomplete="off"/>
+<div class="ds-field">
+<label for="web-login-url" data-i18n="start.webLoginUrl">URL de login</label>
+<input id="web-login-url" name="web-login-url" class="fluent-input" placeholder="https://target.com/login" type="text" autocomplete="off"/>
 </div>
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="web-user" data-i18n="start.webUser">Usuario</label>
-<input id="web-user" name="web-user" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" placeholder="usuario@target.com" type="text" autocomplete="off"/>
+<div class="ds-field">
+<label for="web-user" data-i18n="start.webUser">Usuario</label>
+<input id="web-user" name="web-user" class="fluent-input" placeholder="usuario@target.com" type="text" autocomplete="off"/>
 </div>
-<div class="flex flex-col gap-base">
-<label class="font-label-md text-label-md text-on-surface-variant" for="web-password" data-i18n="start.webPassword">Contraseña</label>
-<input id="web-password" name="web-password" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-md text-body-md text-on-surface w-full" type="password" autocomplete="off"/>
-</div>
-</div>
+<div class="ds-field">
+<label for="web-password" data-i18n="start.webPassword">Contraseña</label>
+<input id="web-password" name="web-password" class="fluent-input" type="password" autocomplete="off"/>
 </div>
 </div>
-
-<hr class="border-t border-surface-variant/50 w-full"/>
-
-<div class="flex flex-col gap-md rounded-lg border border-outline-variant/40 bg-surface-container-low/40 p-md">
-<div class="flex items-start justify-between gap-md">
-<div class="min-w-0">
-<p class="font-headline-md text-headline-md text-on-surface flex items-center gap-sm">
-<i data-lucide="bot" class="text-secondary"></i>
-<span data-i18n="start.aiTitle">Análisis con IA</span>
-</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs" data-i18n="start.aiLead">Activa Ollama para el agente ReAct. Desactivado = solo playbook (sin tokens).</p>
 </div>
-<label class="relative inline-flex items-center cursor-pointer shrink-0" for="use-ai">
-<input id="use-ai" type="checkbox" class="sr-only peer" role="switch" aria-checked="false"/>
-<span class="w-11 h-6 bg-surface-variant peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/40 rounded-full peer peer-checked:bg-primary-container after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></span>
-</label>
 </div>
-<p id="ai-mode-hint" class="font-body-sm text-body-sm text-on-surface-variant" data-i18n="start.aiOffHint">Modo playbook: no se consume cuota de Ollama.</p>
-</div>
-
+</section>
+<section class="ds-card">
+<h2 data-i18n="start.aiTitle">Análisis con IA</h2>
+<div class="ds-opt">
+<label for="use-ai"><i data-lucide="bot"></i><span><b data-i18n="start.aiSwitch">Usar el agente con IA</b><small data-i18n="start.aiLead">Activa Ollama para el agente ReAct. Desactivado = solo playbook (sin tokens).</small></span>
+<input id="use-ai" type="checkbox" class="ds-switch" role="switch" aria-checked="false"/></label>
+<p id="ai-mode-hint" class="ds-opt-hint" data-i18n="start.aiOffHint">Modo playbook: no se consume cuota de Ollama.</p>
 <div id="ai-required-block" class="hidden flex flex-col gap-xl" hidden style="display:none">
 
 <div class="flex flex-col gap-md">
@@ -316,17 +213,17 @@
 <div class="flex flex-col gap-sm min-h-[3rem]" id="key-list"></div>
 <div class="mt-sm p-md bg-surface-container-low/50 rounded-lg border border-surface-variant border-dashed flex flex-col gap-sm">
 <div class="flex flex-col sm:flex-row gap-sm items-end">
-<div class="flex flex-col gap-base w-full sm:w-1/4">
-<label class="font-label-md text-label-md text-on-surface-variant" for="key-label" data-i18n="start.keyLabel">Nombre</label>
-<input id="key-label" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-sm text-body-sm text-on-surface w-full" placeholder="e.g., ollama-1" type="text" autocomplete="off"/>
+<div class="ds-field w-full sm:w-1/4">
+<label for="key-label" data-i18n="start.keyLabel">Nombre</label>
+<input id="key-label" class="fluent-input" placeholder="e.g., ollama-1" type="text" autocomplete="off"/>
 </div>
-<div class="flex flex-col gap-base w-full sm:flex-1">
-<label class="font-label-md text-label-md text-on-surface-variant" for="key-value">API Key <span class="text-error" aria-hidden="true">*</span></label>
-<input id="key-value" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-mono-md text-mono-md text-on-surface w-full" placeholder="Pega tu API key de ollama.com" type="password" autocomplete="off"/>
+<div class="ds-field w-full sm:flex-1">
+<label for="key-value">API Key <span class="text-error" aria-hidden="true">*</span></label>
+<input id="key-value" class="fluent-input" placeholder="Pega tu API key de ollama.com" type="password" autocomplete="off"/>
 </div>
-<div class="flex flex-col gap-base w-full sm:w-24">
-<label class="font-label-md text-label-md text-on-surface-variant" for="key-window" data-i18n="start.keyWindow">Ventana (h)</label>
-<input id="key-window" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-body-sm text-body-sm text-on-surface w-full" type="number" min="1" step="1" value="24"/>
+<div class="ds-field w-full sm:w-24">
+<label for="key-window" data-i18n="start.keyWindow">Ventana (h)</label>
+<input id="key-window" class="fluent-input" type="number" min="1" step="1" value="24"/>
 </div>
 <button id="add-key-btn" class="w-full sm:w-auto px-lg py-sm bg-secondary-container text-on-secondary-container hover:opacity-90 rounded font-label-md text-label-md transition-colors flex items-center justify-center gap-xs shrink-0" type="button">
 <i data-lucide="shield-check" class="icon-md"></i>
@@ -336,29 +233,37 @@
 </div>
 </div>
 
-<div class="flex flex-col gap-base">
+<div class="ds-field">
 <div class="flex items-center justify-between gap-sm">
-<label class="font-label-md text-label-md text-on-surface-variant" for="model"><span data-i18n="start.model">Modelo</span> <span class="text-error" aria-hidden="true">*</span></label>
+<label for="model"><span data-i18n="start.model">Modelo</span> <span class="text-error" aria-hidden="true">*</span></label>
 <button id="refresh-models-btn" class="text-secondary hover:text-primary font-label-md text-label-md flex items-center gap-xs shrink-0" type="button">
 <i data-lucide="refresh-cw" class="icon-sm"></i>
 <span data-i18n="start.refreshModels">Actualizar</span>
 </button>
 </div>
-<select id="model" name="model" class="fluent-input bg-surface-container-lowest rounded px-md py-sm font-mono-md text-mono-md text-on-surface w-full" disabled>
+<select id="model" name="model" class="fluent-input" disabled>
 <option value="" data-i18n="start.modelsPending">Verifica una API key para cargar modelos</option>
 </select>
 <p id="model-hint" class="font-body-sm text-body-sm text-on-surface-variant" hidden></p>
 </div>
 
 </div>
-
-<div class="mt-md">
-<button class="w-full bg-primary-container text-on-primary-container rounded py-md font-label-md text-label-md text-center flex items-center justify-center gap-sm transition-all duration-200 hover:bg-primary shadow-sm" id="primary-cta" type="submit">
-<i data-lucide="rocket"></i>
-<span data-i18n="start.analyze">Iniciar análisis</span>
-</button>
 </div>
+</section>
+</div>
+<aside class="ds-card ds-summary" aria-labelledby="sum-t">
+<h2 id="sum-t" data-i18n="start.sumTitle">Vas a lanzar</h2>
+<dl>
+<div><dt data-i18n="start.sumTarget">Objetivo</dt><dd id="sum-target"></dd></div>
+<div><dt data-i18n="start.sumScope">Alcance</dt><dd id="sum-scope"></dd></div>
+<div><dt data-i18n="start.sumMode">Modo</dt><dd id="sum-mode"></dd></div>
+<div><dt data-i18n="start.sumAccess">Accesos</dt><dd id="sum-access"></dd></div>
+</dl>
+<button class="ds-btn main" id="primary-cta" type="submit"><i data-lucide="rocket"></i><span data-i18n="start.analyze">Iniciar análisis</span></button>
+<p class="ds-sub" data-i18n="start.legal">Lanza el escaneo solo si tienes permiso por escrito del dueño del objetivo.</p>
+</aside>
 </form>
+</div>
 
 <div id="start-validation-modal" class="fixed inset-0 z-[100] bg-on-surface/50 backdrop-blur-md items-center justify-center p-md" hidden role="alertdialog" aria-modal="true" aria-labelledby="start-validation-title">
 <div class="glass-panel w-full max-w-md rounded-xl p-xl flex flex-col gap-md ambient-shadow mx-auto mt-[20vh]">

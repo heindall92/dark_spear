@@ -325,93 +325,6 @@ html.dark .ios-switch[aria-checked="true"] {
   .ios-switch, .ios-switch-knob { transition: none; }
 }
 
-.sidebar-prefs {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-html.sidebar-collapsed .ios-row-label { display: none; }
-html.sidebar-collapsed .ios-row { justify-content: center; }
-html.sidebar-collapsed .ios-switch {
-  width: 42px;
-  height: 26px;
-}
-html.sidebar-collapsed .ios-switch-knob {
-  width: 22px;
-  height: 22px;
-}
-html.sidebar-collapsed .ios-switch[aria-checked="true"] .ios-switch-knob {
-  transform: translateX(16px);
-}
-
-:root { --ds-sidebar-w: 16rem; }
-html.sidebar-collapsed { --ds-sidebar-w: 4.5rem; }
-
-[data-app-nav] {
-  width: var(--ds-sidebar-w) !important;
-  overflow: visible;
-  transition: width 0.2s ease;
-}
-[data-app-shell] {
-  margin-left: var(--ds-sidebar-w) !important;
-  transition: margin-left 0.2s ease;
-}
-[data-app-header] {
-  left: var(--ds-sidebar-w) !important;
-  transition: left 0.2s ease;
-}
-
-.sidebar-edge-toggle {
-  position: absolute;
-  top: 22px;
-  right: -12px;
-  z-index: 60;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  border: 1px solid var(--ds-outline-variant);
-  background: var(--ds-surface);
-  color: var(--ds-on-surface-variant);
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-.sidebar-edge-toggle:hover {
-  color: var(--ds-primary);
-  background: var(--ds-surface-container-high);
-}
-
-html.sidebar-collapsed [data-brand-row] {
-  justify-content: center;
-  padding-left: 0.25rem;
-  padding-right: 0.25rem;
-}
-html.sidebar-collapsed .brand-copy { display: none; }
-html.sidebar-collapsed [data-app-nav] a {
-  justify-content: center;
-  gap: 0;
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
-  border-left-width: 0 !important;
-}
-html.sidebar-collapsed [data-app-nav] a > span { display: none; }
-html.sidebar-collapsed [data-app-nav] a[aria-current="page"],
-html.sidebar-collapsed [data-app-nav] a.font-semibold {
-  background: color-mix(in srgb, #0078d4 14%, transparent);
-}
-html.sidebar-collapsed .sidebar-prefs { padding: 0; }
-
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  object-fit: cover;
-  display: block;
-  flex-shrink: 0;
-}
 
 html.dark svg [fill="#0a8575"],
 html.dark svg [fill="#006a5c"] {
@@ -628,17 +541,6 @@ textarea:focus {
 /* neutraliza el efecto de esquina cuadrada del foco antiguo */
 .focus\:rounded-b-none:focus { border-radius: var(--ds-r-md) !important; }
 
-/* Enlaces de navegación: transición completa + item activo redondeado */
-[data-app-nav] a {
-  transition: background-color 0.18s var(--ds-ease), color 0.18s var(--ds-ease),
-    box-shadow 0.18s var(--ds-ease);
-  border-radius: var(--ds-r-sm) !important;
-}
-[data-app-nav] a[aria-current="page"],
-[data-app-nav] a.font-semibold {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-primary-container) 18%, transparent);
-}
-
 /* Filas de tabla: hover legible en todo el panel */
 tbody tr {
   transition: background-color 0.15s var(--ds-ease);
@@ -744,14 +646,6 @@ html.light .bg-surface-container-lowest\/50 {
   box-shadow: var(--ds-shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-/* Chrome (sidebar + header) a juego: cristal esmerilado más marcado */
-html.light [data-app-nav],
-html.light [data-app-header] {
-  background: rgba(255, 255, 255, 0.62) !important;
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-}
-
 /* ---- Glassmorphism en modo oscuro (mismo bloque reversible) ---- */
 html.dark body.bg-background,
 html.dark .bg-background {
@@ -786,12 +680,6 @@ html.dark .bg-surface-container-lowest\/50 {
   box-shadow: var(--ds-shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-html.dark [data-app-nav],
-html.dark [data-app-header] {
-  background: rgba(18, 23, 29, 0.86) !important;
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-}
 
 /* ---- Fix: hover que salía en blanco en modo oscuro ----
    Las utilidades hover:bg-* de Tailwind toman el valor CLARO del config
@@ -904,9 +792,6 @@ html.dark .pdf-doc .acrylic-panel {
   -webkit-backdrop-filter: none;
 }
 /* transición suave del fondo para que el hover entre/salga fluido */
-[data-app-nav] a,
-[data-app-header] a,
-[data-app-header] button,
 button,
 a[role="button"] {
   transition-property: background-color, color, box-shadow, transform, filter, border-color;
@@ -917,7 +802,7 @@ a[role="button"] {
 @media print {
   [data-app-nav],
   [data-app-header],
-  .sidebar-edge-toggle,
+  .ds-tabs,
   .chap-nav,
   .ds-toast,
   .ds-splash {

@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import http from "node:http";
+import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 
 const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -59,8 +60,14 @@ check(es.length > 900 && es.length === en.length && es.every((k) => k in dict.en
 const used = new Set();
 for (const p of pages) for (const m of read(p).matchAll(/data-i18n(?:-[a-z]+)?="([^"]+)"/g)) used.add(m[1]);
 for (const m of read("vendor/panel-live.js").matchAll(/\bt(?:Key|Metrics)\("([a-zA-Z0-9.]+)"/g)) used.add(m[1]);
-const missing = [...used].filter((k) => !(k in dict.es) && !(k + ".one" in dict.es));
+const missing = [...used].filter((k) => !k.endsWith(".") && !(k in dict.es) && !(k + ".one" in dict.es));
 check(!missing.length, "no hay claves de texto sin traducir " + missing.slice(0, 6).join(", "));
+
+{
+  const shell = spawnSync("python3", [join(root, "scripts/sync-shell.py"), "--check"], { encoding: "utf8" });
+  if (shell.error) console.log("skip menú único (falta python3)");
+  else check(shell.status === 0, "las 31 páginas llevan el mismo menú " + shell.stdout.trim());
+}
 
 /* ---------- Navegador ---------- */
 const require = createRequire(import.meta.url);
@@ -84,12 +91,16 @@ const FINDINGS = [
   F("F-004", "Server header discloses the version", "low", "https://lab.test", "Server: nginx/1.18.0", "server_tokens off."),
   F("F-005", "WAF in front of the host", "info", "https://lab.test", "There is a filter in front of the host.", "Keep the WAF."),
 ];
+FINDINGS[2].created_at = now - 20 * 86400;
 const TYPES = { js: "text/javascript", css: "text/css", png: "image/png", html: "text/html; charset=utf-8", woff2: "font/woff2", mp4: "video/mp4", svg: "image/svg+xml" };
+let scenario = "";
 const server = http.createServer((q, r) => {
   const p = new URL(q.url, "http://x").pathname.replace(/^\/bridge/, "");
   const json = (o) => { r.writeHead(200, { "content-type": "application/json" }); r.end(JSON.stringify(o)); };
   if (p === "/session") return json({ token: "t" });
-  if (p === "/status") return json({ active: false });
+  if (p === "/status") return json(scenario === "live" ? { active: true, engagement_dir: "eng-1", name: "Lab", target: "https://lab.test", scope: "web", phase: 2, max_phase: 4, step_count: 7, progress_pct: 38, elapsed_seconds: 60, started_at: now - 60, current_activity: "nmap" } : { active: false });
+  if (scenario === "empty" && p === "/engagements/list") return json({ engagements: [] });
+  if (scenario === "empty" && (p === "/engagements/findings" || p === "/findings/list")) return json({ findings: [] });
   if (p === "/engagements/list") return json({ engagements: [{ id: "eng-1", engagement_dir: "eng-1", name: "Lab", target: "https://lab.test", scope: "web", status: "done", findings_count: FINDINGS.length, active: false, created_at: now - 7200 }] });
   if (p === "/engagements/findings" || p === "/findings/list") return json({ findings: FINDINGS });
   const f = join(panel, p === "/" ? "index.html" : p);
@@ -172,7 +183,7 @@ try {
           const rgb = (v) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = v; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
           const lum = (c) => c.slice(0, 3).map((x) => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
           const ratio = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-          const btn = getComputedStyle(document.querySelector('[data-app-nav] a[href="start-engagement.html"]'));
+          const btn = getComputedStyle(document.querySelector('.ds-new'));
           const t = document.createElement("p"); t.className = "text-primary"; document.body.append(t);
           return [ratio(btn.color, btn.backgroundColor), ratio(getComputedStyle(t).color, solid(getComputedStyle(document.body).backgroundColor))];
         });
@@ -185,17 +196,85 @@ try {
   {
     const s = await open({ w: 390, h: 844, touch: true });
     await s.go("index.html", 600);
-    await s.page.locator(".k-menu").click();
+    const bar = await s.page.evaluate(() => {
+      const r = document.querySelector(".ds-tabs").getBoundingClientRect();
+      const small = [...document.querySelectorAll(".ds-tabs > *, .ds-top a, .ds-top button")].filter((e) => e.offsetWidth && (e.offsetHeight < 34 || e.offsetWidth < 34)).length;
+      return { n: document.querySelectorAll(".ds-tabs > *").length, gap: innerHeight - r.bottom, side: getComputedStyle(document.querySelector(".ds-side")).display, small, cur: document.querySelector(".ds-tabs [aria-current]").innerText.trim() };
+    });
+    check(bar.n === 5 && bar.gap >= 0 && bar.gap < 24 && bar.side === "none" && !bar.small && bar.cur === "Inicio", "móvil: cinco pestañas abajo, sin barra lateral " + JSON.stringify(bar));
+    await s.page.locator("[data-more-open]").tap();
     await s.page.waitForTimeout(500);
-    const x = await s.page.evaluate(() => document.querySelector("[data-app-nav]").getBoundingClientRect().left);
-    check(Math.abs(x) < 2, "el menú móvil entra en pantalla");
+    const reach = await s.page.evaluate(() => {
+      const base = (a) => a.getAttribute("href").split("#")[0];
+      const have = new Set([...document.querySelectorAll(".ds-tabs a, .ds-more a")].map(base));
+      return { open: document.querySelector(".ds-more").open, lost: [...document.querySelectorAll(".ds-side a, .ds-top a")].map(base).filter((h) => !have.has(h) && !document.querySelector(`.ds-top a[href="${h}"]`)?.offsetWidth) };
+    });
+    check(reach.open && !reach.lost.length, "«Más» da acceso a todo lo que no está en las pestañas " + reach.lost);
+    await s.page.locator(".ds-more .ds-theme").tap();
+    check(await s.page.evaluate(() => document.documentElement.classList.contains("dark")), "el tema se cambia desde «Más»");
     await s.page.keyboard.press("Escape");
-    await s.page.waitForTimeout(500);
-    check(await s.page.evaluate(() => document.querySelector("[data-app-nav]").getBoundingClientRect().right <= 1 && document.activeElement.classList.contains("k-menu")), "Escape lo cierra y devuelve el foco");
+    await s.page.waitForTimeout(400);
+    check(await s.page.evaluate(() => !document.querySelector(".ds-more").open && document.activeElement.hasAttribute("data-more-open")), "Escape cierra «Más» y devuelve el foco");
+    const covered = [];
+    for (const u of ["index.html", "vulnerabilities.html?scan=eng-1", "active-scans.html", "start-engagement.html", "settings.html", "comprehensive-report.html?scan=eng-1", "report-preview.html?scan=eng-1"]) {
+      await s.go(u, 700);
+      const under = await s.page.evaluate(() => {
+        const tabs = document.querySelector(".ds-tabs").getBoundingClientRect().top;
+        [document.querySelector("main"), ...document.querySelectorAll("main section")].forEach((e) => { e.scrollTop = 1e6; });
+        const all = [...document.querySelectorAll("main a, main button, main input, #preview-actionbar button, #report-footer button")].filter((e) => e.checkVisibility() && e.offsetWidth > 1 && e.getBoundingClientRect().bottom > 0);
+        return all.filter((e) => e.getBoundingClientRect().bottom > tabs + 1).map((e) => (e.id || e.innerText || e.href).slice(0, 24));
+      });
+      if (under.length) covered.push(u + ": " + under.slice(0, 3));
+    }
+    check(!covered.length, "al final de cada página nada queda tapado por las pestañas " + covered.join(" | "));
     await s.go("report-preview.html?scan=eng-1", 900);
     await s.page.locator(".rpt-sheet-open").click();
     await s.page.waitForTimeout(500);
     check(await s.page.evaluate(() => { const r = document.querySelector("#preview-config").getBoundingClientRect(); return r.top < innerHeight - 200; }), "las opciones del informe se abren en móvil");
+    await s.ctx.close();
+  }
+
+  {
+    const s = await open();
+    await s.go("index.html", 900);
+    const d = await s.page.evaluate(() => ({ title: document.querySelector("#dash-title").innerText, sev: [...document.querySelectorAll("#dash-sev li b")].map((b) => b.innerText).join(), first: document.querySelector("#dash-todo .fc").getAttribute("data-sev"), cta: [...document.querySelectorAll(".ds-side a[href='start-engagement.html']")].length, bars: document.querySelectorAll(".ds-bars i").length }));
+    check(d.title === "2 hallazgos no pueden esperar" && d.sev === "1,1,1,1,1" && d.first === "critical", "inicio: titular, reparto y orden salen de los hallazgos " + JSON.stringify(d));
+    check(d.cta === 0 && await s.page.locator(".ds-top .ds-new").isVisible(), "«Nuevo escaneo» está en la cabecera y no en la barra lateral");
+    await s.page.locator('#dash-period [data-days="7"]').click();
+    const week = await s.page.locator(".ds-bars > span").count();
+    const drop = await s.page.locator(".ds-bars i").count();
+    await s.page.locator('#dash-period [data-days="90"]').click();
+    check(week === 7 && drop < d.bars && await s.page.locator(".ds-bars > span").count() === 13, "el filtro de periodo cambia el gráfico");
+    await s.page.locator("[data-sidebar-toggle]").click();
+    await s.page.waitForTimeout(450);
+    check(await s.page.evaluate(() => document.querySelector(".ds-side").offsetWidth) === 68, "la barra lateral se pliega");
+    await s.page.locator(".ds-side a").nth(3).focus();
+    await s.page.waitForTimeout(450);
+    check(await s.page.evaluate(() => document.querySelector(".ds-side").offsetWidth) === 256, "plegada, se abre al llegar con el teclado");
+    await s.go("vulnerabilities.html?scan=eng-1", 700);
+    check(await s.page.locator("#vulns-rows .fc").count() === 5, "vulnerabilidades: una tarjeta por hallazgo");
+    await s.page.locator('.vuln-tab[data-sev="high"]').click();
+    check(await s.page.locator("#vulns-rows .fc").count() === 1, "el filtro por severidad deja solo las suyas");
+    await s.page.locator('.vuln-tab[data-sev="all"]').click();
+    await s.page.fill("#vulns-table-search", "nginx");
+    check(await s.page.locator("#vulns-rows .fc").count() === 1, "el buscador de hallazgos filtra");
+    await s.go("start-engagement.html", 700);
+    await s.page.fill("#target", "https://shop.lab.test");
+    await s.page.fill("#scope", "*.lab.test");
+    await s.page.locator("#use-ad").click();
+    check(await s.page.evaluate(() => ["target", "scope", "access"].map((k) => document.getElementById("sum-" + k).innerText).join()) === "https://shop.lab.test,*.lab.test,Active Directory", "nuevo escaneo: el resumen sigue al formulario");
+    check(await s.page.locator("#ad-domain").isVisible(), "al activar Active Directory aparecen sus campos");
+    scenario = "live";
+    await s.go("index.html", 900);
+    check((await s.page.locator("#dash-title").innerText()) === "Auditando Lab" && await s.page.locator("#dash-steps li").count() === 4, "con un escaneo en marcha, el inicio lo cuenta");
+    await s.go("engagement.html", 1600);
+    check(await s.page.evaluate(() => !document.querySelector("#engine-live").hidden && document.querySelector("main").scrollTop === 0), "la sesión en vivo se abre desde arriba");
+    scenario = "empty";
+    await s.page.evaluate(() => { sessionStorage.clear(); sessionStorage.setItem("ds-engine-url", location.origin); sessionStorage.setItem("ds-engine-token", "t"); });
+    await s.go("index.html", 900);
+    check((await s.page.locator("#dash-title").innerText()) === "Todavía no has auditado nada" && !(await s.page.locator("#dash-body").isVisible()), "sin datos, el inicio invita a lanzar el primero");
+    scenario = "";
+    check(!s.errors.length, "sin errores de JavaScript en inicio, hallazgos y escaneo " + s.errors.slice(0, 2));
     await s.ctx.close();
   }
 
