@@ -143,3 +143,7 @@ body.ds-standalone > .pdf-doc { max-width: 900px; margin: 0 auto; box-shadow: no
   /* fija = se repite en cada página */
   .pdf-doc .pdf-watermark.visible { position: fixed; z-index: 1; }
 }
+
+.rpt-evo { margin: 24px 0; }
+.rpt-evo h3 { margin: 0 0 6px; }
+.rpt-evo p { margin: 0 0 12px; }

@@ -20,6 +20,7 @@ NAV = [
     (("nav.secScan", "Escaneo"), [
         ("active-scans.html", "radar", "nav.scans", "Escaneos"),
         ("engagement.html", "activity", "nav.engagement", "Sesión en vivo"),
+        ("compare.html", "git-compare", "nav.compare", "Comparar escaneos"),
     ]),
     (("nav.secFindings", "Hallazgos"), [
         ("vulnerabilities.html", "bug", "nav.vulns", "Vulnerabilidades"),
@@ -64,7 +65,7 @@ TABS = [
     ("vulnerabilities.html", "bug", "nav.secFindings", "Hallazgos"),
     ("reporting.html", "file-text", "nav.reporting", "Informes"),
 ]
-TAB_OF = {"critical-findings.html": "vulnerabilities.html", "engagement.html": "active-scans.html"}
+TAB_OF = {"critical-findings.html": "vulnerabilities.html", "engagement.html": "active-scans.html", "compare.html": "active-scans.html"}
 
 
 def current(is_current: bool) -> str:

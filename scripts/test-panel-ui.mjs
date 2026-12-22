@@ -66,7 +66,28 @@ check(!missing.length, "no hay claves de texto sin traducir " + missing.slice(0,
 {
   const shell = spawnSync("python3", [join(root, "scripts/sync-shell.py"), "--check"], { encoding: "utf8" });
   if (shell.error) console.log("skip menú único (falta python3)");
-  else check(shell.status === 0, "las 31 páginas llevan el mismo menú " + shell.stdout.trim());
+  else check(shell.status === 0, "todas las páginas llevan el mismo menú " + shell.stdout.trim());
+}
+
+{
+  const ctx = vm.createContext({});
+  vm.runInContext(read("vendor/compare.js"), ctx);
+  const f = (title, asset, severity = "high", status = "accepted", extra = {}) => ({ title, asset, severity, status, ...extra });
+  const run = (a, b) => { const d = ctx.DarkSpearCompare.diff(a, b); return `${d.fresh.length} nuevos, ${d.same.length} siguen, ${d.gone.length} fuera, ${d.dismissed} descartados`; };
+  const eq = (got, want, msg) => check(got === want, `comparar: ${msg} (${got})`);
+  eq(run([f("SQLi", "https://a.test/x/")], [f("sqli ", "http://a.test/x")]), "0 nuevos, 1 siguen, 0 fuera, 0 descartados", "mismo fallo aunque cambien mayúsculas, http/https o la barra final");
+  eq(run([f("nginx 1.18.0 desactualizado", "a.test")], [f("nginx 1.20.1 desactualizado", "a.test")]), "0 nuevos, 1 siguen, 0 fuera, 0 descartados", "otra versión del mismo servicio no es un fallo nuevo");
+  eq(run([f("Puerto 80 abierto", "a.test")], [f("Puerto 445 abierto", "a.test")]), "1 nuevos, 0 siguen, 1 fuera, 0 descartados", "otro puerto sí es otro hallazgo");
+  eq(run([f("Relay contra 10.0.0.1", "lab")], [f("Relay contra 10.0.0.2", "lab")]), "1 nuevos, 0 siguen, 1 fuera, 0 descartados", "una IP en el título no se confunde con una versión");
+  eq(run([f("XSS", "10.0.0.1")], [f("XSS", "10.0.0.2")]), "1 nuevos, 0 siguen, 1 fuera, 0 descartados", "el mismo fallo en otra IP es otro hallazgo");
+  eq(run([f("XSS", "a", "high", "accepted", { fingerprint: "k1" })], [f("Cross-site scripting", "a", "high", "accepted", { fingerprint: "K1" })]), "0 nuevos, 1 siguen, 0 fuera, 0 descartados", "la huella manda sobre el título");
+  eq(run([f("XSS", "a"), f("XSS", "a")], [f("XSS", "a")]), "0 nuevos, 1 siguen, 1 fuera, 0 descartados", "cada hallazgo se empareja una sola vez");
+  eq(run([f("XSS", "a")], [f("XSS", "a", "high", "rejected")]), "0 nuevos, 0 siguen, 0 fuera, 1 descartados", "un falso positivo no cuenta como arreglado");
+  eq(run([f("XSS", "a", "high", "rejected")], []), "0 nuevos, 0 siguen, 0 fuera, 0 descartados", "lo que ya estaba descartado no aparece como arreglado");
+  eq(run([f("XSS", "a")], [f("XSS", "a", "high", "remediated")]), "0 nuevos, 0 siguen, 1 fuera, 0 descartados", "lo marcado como remediado sale de abiertos");
+  const back = ctx.DarkSpearCompare.diff([f("XSS", "a", "high", "closed")], [f("XSS", "a")]);
+  check(back.fresh.length === 1 && back.fresh[0].back, "comparar: un fallo cerrado que reaparece se marca como «ha vuelto»");
+  check(ctx.DarkSpearCompare.diff([f("XSS", "a", "medium")], [f("XSS", "a", "high")]).same[0].was === "medium", "comparar: recuerda la severidad anterior");
 }
 
 /* ---------- Navegador ---------- */
@@ -92,6 +113,13 @@ const FINDINGS = [
   F("F-005", "WAF in front of the host", "info", "https://lab.test", "There is a filter in front of the host.", "Keep the WAF."),
 ];
 FINDINGS[2].created_at = now - 20 * 86400;
+// tres escaneos del mismo objetivo: uno viejo, el que lo sigue y otro cortado a medias
+const RUNS = [["r-old", 9, "done", 5], ["r-new", 2, "done", 4], ["r-cut", 1, "stopped", 1]].map(([id, d, status, n]) => ({ id, engagement_dir: id, name: "Lab", target: "https://lab.test", scope: "web", status, findings_count: n, active: false, started_at: now - d * 86400 }));
+const RUN_FINDINGS = {
+  "r-old": FINDINGS,
+  "r-new": [FINDINGS[1], { ...FINDINGS[2], severity: "high" }, FINDINGS[4], F("F-009", "Open directory listing", "medium", "https://lab.test/files", "Index of /files", "Turn it off.")],
+  "r-cut": [FINDINGS[4]],
+};
 const TYPES = { js: "text/javascript", css: "text/css", png: "image/png", html: "text/html; charset=utf-8", woff2: "font/woff2", mp4: "video/mp4", svg: "image/svg+xml" };
 let scenario = "";
 const server = http.createServer((q, r) => {
@@ -101,6 +129,12 @@ const server = http.createServer((q, r) => {
   if (p === "/status") return json(scenario === "live" ? { active: true, engagement_dir: "eng-1", name: "Lab", target: "https://lab.test", scope: "web", phase: 2, max_phase: 4, step_count: 7, progress_pct: 38, elapsed_seconds: 60, started_at: now - 60, current_activity: "nmap" } : { active: false });
   if (scenario === "empty" && p === "/engagements/list") return json({ engagements: [] });
   if (scenario === "empty" && (p === "/engagements/findings" || p === "/findings/list")) return json({ findings: [] });
+  if (scenario === "runs" && p === "/engagements/list") return json({ engagements: RUNS });
+  if (scenario === "runs" && p === "/engagements/findings") {
+    let body = "";
+    q.on("data", (d) => { body += d; });
+    return q.on("end", () => json({ findings: RUN_FINDINGS[JSON.parse(body).engagement_dir] || [] }));
+  }
   if (p === "/engagements/list") return json({ engagements: [{ id: "eng-1", engagement_dir: "eng-1", name: "Lab", target: "https://lab.test", scope: "web", status: "done", findings_count: FINDINGS.length, active: false, created_at: now - 7200 }] });
   if (p === "/engagements/findings" || p === "/findings/list") return json({ findings: scenario === "late" ? FINDINGS.map((f) => ({ ...f, created_at: now - 40 * 86400 })) : FINDINGS });
   const f = join(panel, p === "/" ? "index.html" : p);
@@ -311,6 +345,40 @@ try {
     const kc = await s.page.evaluate(() => ({ steps: document.querySelectorAll("#killchain-strip li").length, on: document.querySelectorAll("#killchain-strip [data-sev]").length, groups: document.querySelectorAll("#killchain-narrative section").length, cards: document.querySelectorAll("#killchain-narrative .fc").length }));
     check(kc.steps === 7 && kc.on === kc.groups && kc.cards === 5, "kill chain: siete fases, solo se detallan las que tienen hallazgos " + JSON.stringify(kc));
     check(!s.errors.length, "sin errores de JavaScript en ficha, plan y kill chain " + s.errors.slice(0, 2));
+    await s.ctx.close();
+  }
+
+  {
+    const s = await open();
+    await s.go("compare.html", 900);
+    check(/Hacen falta dos escaneos/.test(await s.page.locator("#compare").innerText()), "comparar: con un solo escaneo explica qué falta");
+    scenario = "runs";
+    await s.go("compare.html", 900);
+    const tabs = () => s.page.evaluate(() => [...document.querySelectorAll("[data-view] b")].map((b) => b.innerText).join());
+    check(s.page.url().endsWith("scan=r-new&with=r-old") && await tabs() === "1,3,2", "comparar: elige los dos últimos terminados, no el cortado " + await tabs());
+    check(await s.page.locator("#compare h2").innerText() === "2 ya no aparecen y 1 es nuevo", "comparar: el titular resume el cambio");
+    await s.page.locator('[data-view="same"]').click();
+    check(/Antes: Medio/.test(await s.page.locator("[data-cards]").innerText()), "comparar: avisa si cambia la severidad");
+    await s.page.locator('[data-view="gone"]').click();
+    check(/scan=r-old/.test(await s.page.locator("[data-cards] .fc").first().getAttribute("href")), "comparar: lo que ya no aparece enlaza al escaneo donde estaba");
+    await s.page.selectOption("[data-now]", "r-cut");
+    await s.page.waitForTimeout(300);
+    check(/No des nada por arreglado todavía: el escaneo actual no terminó/.test(await s.page.locator("#compare").innerText()), "comparar: avisa si el escaneo se cortó a medias");
+    await s.go("compare.html?scan=r-old", 900);
+    check(s.page.url().endsWith("scan=r-new&with=r-old"), "comparar: el escaneo más viejo entra como «anterior»");
+    await s.go("active-scans.html", 900);
+    check(await s.page.locator('#active-scans-history a[href^="compare.html?scan="]').count() === 2, "escaneos: «Comparar» solo sale en las filas que tienen uno anterior");
+    await s.go("vulnerabilities.html", 900);
+    check(await s.page.locator('.sc a[href="vulnerabilities.html?scan=r-new"]').count() === 1 && await s.page.locator(".sc").count() === 1, "tras volver a escanear, el panel enseña el último escaneo terminado");
+    for (const u of ["comprehensive-report.html", "report-preview.html"]) {
+      await s.go(u + "?scan=r-new", 1100);
+      const evo = await s.page.locator(".rpt-evo").innerText();
+      check(/1 nuevo, 3 siguen abiertos y 2 ya no aparecen/.test(evo) && await s.page.locator(".rpt-evo tbody tr").count() === 3, u + ": el informe cuenta la evolución");
+    }
+    await s.go("comprehensive-report.html?scan=r-old", 1000);
+    check(await s.page.locator(".rpt-evo").count() === 0, "el primer escaneo no lleva apartado de evolución");
+    scenario = "";
+    check(!s.errors.length, "sin errores de JavaScript al comparar " + s.errors.slice(0, 2));
     await s.ctx.close();
   }
 

@@ -284,6 +284,57 @@
     return t;
   }
 
+  function runStart(row) { return normalizeTs(row.started_at || row.created_at) || 0; }
+
+  /** Un escaneo cortado a medias no sirve para dar nada por arreglado. */
+  function runFinished(row) {
+    if (row.active || /^(running|stopped|cancelled|error|failed)$/i.test(String(row.status || ""))) return false;
+    return !(row.phase && row.max_phase && Number(row.phase) < Number(row.max_phase));
+  }
+
+  /** Qué ejecución representa a un objetivo: la que está en marcha; si no, la última que terminó. */
+  function betterRun(a, b) {
+    if (!!a.active !== !!b.active) return !!a.active;
+    var fa = runFinished(a), fb = runFinished(b);
+    if (fa !== fb) return fa;
+    if (!fa) return (Number(a.findings_count) || 0) > (Number(b.findings_count) || 0);
+    return runStart(a) > runStart(b);
+  }
+
+  /** Todas las ejecuciones, sin agrupar: comparar necesita ver las repetidas. */
+  function loadRuns() {
+    return bridgePost("/engagements/list", {}).then(function (data) {
+      return ((data && data.engagements) || []).map(function (r) {
+        var id = r.id || r.engagement_dir;
+        return Object.assign({}, r, { id: id, at: runStart(r), key: normalizeTargetKey(/_20\d{2}/.test(String(r.target || "")) || !r.target ? id : r.target) });
+      }).filter(function (r) { return r.id && !r.active; }).sort(function (a, b) { return b.at - a.at; });
+    });
+  }
+
+  function bootCompare() {
+    var root = document.getElementById("compare");
+    if (!root) return;
+    DarkSpearCompare.page(root, {
+      runs: loadRuns(), findings: loadScanFindings, params: new URLSearchParams(location.search), finished: runFinished,
+      esc: escapeHtml, sevCounts: sevCounts, sevBar: sevBarHtml, sevName: sevName, statusOf: statusOf, worstFirst: worstFirst, name: scanDisplayName, when: fmtDateTime
+    });
+  }
+
+  /** Apartado «Evolución» del informe: se rellena solo si hay un escaneo anterior terminado del mismo objetivo. */
+  function renderEvolution(findings, scanId) {
+    var box = document.querySelector("[data-evolution]");
+    if (!box || !scanId || !window.DarkSpearCompare) return;
+    loadRuns().then(function (runs) {
+      var now = runs.filter(function (r) { return r.id === scanId; })[0];
+      if (!now || !runFinished(now)) return;
+      var before = runs.filter(function (r) { return r.key === now.key && r.at < now.at && runFinished(r); })[0];
+      if (!before) return;
+      return loadScanFindings(before.id).then(function (old) {
+        box.innerHTML = DarkSpearCompare.reportHtml(DarkSpearCompare.diff(old, findings), before, now, { esc: escapeHtml, sevName: sevName, when: fmtDateTime });
+      });
+    }).catch(function () { /* sin historial: el informe sale igual, sin este apartado */ });
+  }
+
   function dedupeEngagementScans(rows) {
     var best = {};
     var order = [];
@@ -303,21 +354,9 @@
         return;
       }
       var runs = (prev.run_count || 1) + 1;
-      var prevN = Number(prev.findings_count) || 0;
-      var curN = Number(row.findings_count) || 0;
-      var pick = row;
-      if (prev.active && !row.active) pick = prev;
-      else if (row.active && !prev.active) pick = row;
-      else if (curN > prevN) pick = row;
-      else if (curN < prevN) pick = prev;
-      else {
-        var prevTs = Number(prev.started_at) || 0;
-        var curTs = Number(row.started_at) || 0;
-        pick = curTs >= prevTs ? row : prev;
-      }
+      var pick = betterRun(row, prev) ? row : prev;
       best[key] = Object.assign({}, pick, {
         run_count: runs,
-        findings_count: Math.max(prevN, curN),
         name: pick.name || prev.name || row.name || "",
         target: normalizeTargetKey(pick.target || prev.target || "").replace(/^(.+):(\d+)$/, function (_, h, p) {
           return h + ":" + p;
@@ -4794,7 +4833,7 @@
     var kpis = htmlKpiTiles(findings);
     if (!list.length) {
       return kpis + '<p class="font-body-sm text-on-surface-variant">' +
-        escapeHtml(tKey("comp.sec04Empty", "Este análisis aún no tiene hallazgos confirmados.")) + "</p>";
+        escapeHtml(tKey("comp.sec04Empty", "Este análisis aún no tiene hallazgos confirmados.")) + "</p><div data-evolution></div>";
     }
     var hint = '<p class="font-body-sm text-on-surface-variant mb-md">' +
       escapeHtml(tKey("comp.phaseHint",
@@ -4817,7 +4856,7 @@
           "</span></td><td class=\"font-mono-md text-secondary\">" +
           escapeHtml(findingPhaseCode(f)) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
-    return kpis + hint + table + htmlGlossary(findings);
+    return kpis + hint + table + '<div data-evolution></div>' + htmlGlossary(findings);
   }
 
   function htmlDocControlRows(findings, meta) {
@@ -5809,6 +5848,7 @@
     if (exec) exec.innerHTML = htmlExecChapter(all, meta || {});
     var sum = document.getElementById("sec-02-body");
     if (sum) sum.innerHTML = htmlFindingsInventory(all);
+    renderEvolution(all, scanId);
     var rc = document.getElementById("sec-03-list");
     if (rc) rc.innerHTML = htmlRootCauseItems(all);
     var list = document.getElementById("comp-findings");
@@ -6225,6 +6265,7 @@
             " · " + (findings || []).length + " " + tKey("scan.findings", "hallazgos");
         }
         renderPreviewPaper(findings, meta, scanId);
+        renderEvolution(findings || [], scanId);
         var fmt = document.getElementById("fmt");
         var btn = document.getElementById("btn-generate-fmt");
         if (btn) {
@@ -6606,6 +6647,7 @@
     else if (p === "comprehensive-report.html") bootComprehensiveReport();
     else if (p === "gdpr-alignment.html") bootGdprAlignment();
     else if (p === "maturity-index.html") bootMaturityIndex();
+    else if (p === "compare.html") bootCompare();
     else if (p === "kill-chain.html") bootKillChain();
     else if (p === "findings-summary.html") bootFindingsSummary();
     else if (p === "executive-summary.html") bootExecutiveSummary();

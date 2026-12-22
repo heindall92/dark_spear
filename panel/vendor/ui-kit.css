@@ -782,3 +782,22 @@ button.fx-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--sev); }
 @media (prefers-reduced-motion: reduce) {
   .fx-track i, .fx-task summary svg, .fx-fold summary svg, .fx-steps *, .fx-steps input::after { transition: none !important; }
 }
+
+/* ---------- Comparar escaneos ---------- */
+.cmp-pick { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; }
+.cmp-pick label > span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--ds-on-surface); }
+.cmp-pick select { text-overflow: ellipsis; }
+.cmp-sum h2 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.2; font-weight: 700; letter-spacing: -0.025em; }
+.cmp-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 18px; }
+.cmp-bars p { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.cmp-bars p b { font-weight: 650; color: var(--ds-on-surface); }
+.cmp-sum > .ds-sub { margin-top: 14px; }
+.cmp-note { display: flex; gap: 10px; margin: 0; background: color-mix(in srgb, var(--sev-medium) 16%, transparent); }
+.cmp-note svg { flex: none; width: 20px; height: 20px; color: var(--sev-medium-ink); }
+@media (max-width: 760px) {
+  .cmp-pick { grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+  .cmp-pick label:first-child { grid-column: 1 / -1; }
+  .cmp-bars { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
+@media (max-width: 480px) { .cmp-pick { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { #active-scans-history td:last-child :is(a, button) { padding-inline: 8px; } }

@@ -171,7 +171,7 @@
   /**
    * Ficha de un hallazgo. La usan el inicio, vulnerabilidades, críticos y avisos.
    * opts.compact quita la descripción; opts.unread la marca como nueva;
-   * opts.status es [tono, icono, texto].
+   * opts.status es [tono, icono, texto]; opts.note es una etiqueta corta.
    */
   function cardHtml(f, opts) {
     opts = opts || {};
@@ -184,6 +184,7 @@
       (!opts.compact && f.description ? '<span class="fc-text">' + escapeHtml(f.description) + "</span>" : "") + "</span>" +
       '<span class="fc-meta"><span class="chip" data-sev="' + sev + '">' + escapeHtml(t("notif." + sev, SEV_LABEL[sev])) + "</span>" +
       (opts.unread ? '<span class="chip" data-tone="live">' + escapeHtml(t("card.new", "Nuevo")) + "</span>" : "") +
+      (opts.note ? '<span class="chip" data-tone="live">' + escapeHtml(opts.note) + "</span>" : "") +
       (cve ? '<span class="chip">' + escapeHtml(cve) + "</span>" : "") +
       (opts.status ? '<span class="fc-st" data-tone="' + opts.status[0] + '"><i data-lucide="' + opts.status[1] + '"></i>' + escapeHtml(opts.status[2]) + "</span>" : "") +
       "<time>" + escapeHtml(relativeTime(f.created_at)) + "</time></span></a>";
