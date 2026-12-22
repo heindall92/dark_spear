@@ -29,10 +29,6 @@
         .icon-sm { width: 16px !important; height: 16px !important; }
         .icon-md { width: 18px !important; height: 18px !important; }
         .icon-lg { width: 24px !important; height: 24px !important; }
-        .glass-panel {
-            background-color: #ffffff; 
-            border: 1px solid #D8E3F0;
-        }
         .glass-panel-blue {
             background-color: rgba(211, 227, 255, 0.4); 
             border: 1px solid rgba(0, 120, 212, 0.2);
@@ -56,71 +52,6 @@
         #engine-findings:not([hidden]) { display: flex; flex-direction: column; }
         html.dark #engine-findings { background-color: var(--ds-surface-container); border-color: var(--ds-outline-variant); }
         #pause-scan-btn[hidden], #resume-scan-btn[hidden], #finish-scan-btn[hidden] { display: none !important; }
-        .ds-phase-wrap {
-          position: relative;
-          min-width: 0;
-        }
-        .ds-phase-rail {
-          position: absolute;
-          top: 15px;
-          left: 12.5%;
-          right: 12.5%;
-          height: 2px;
-          border-radius: 1px;
-          background: var(--ds-outline-variant, #c0c7d4);
-          z-index: 0;
-          pointer-events: none;
-        }
-        #phase-fill {
-          position: absolute;
-          top: 0;
-          left: 0;
-          height: 2px;
-          width: 0;
-          border-radius: 1px;
-          background: #0078d4;
-          transition: width 0.2s ease;
-        }
-        .ds-phase-track {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          align-items: start;
-          position: relative;
-          z-index: 1;
-          margin: 0;
-          padding: 0 0 2px;
-          list-style: none;
-          min-width: 0;
-        }
-        .ds-phase-step {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 6px;
-          min-width: 0;
-          padding: 0 4px;
-        }
-        .ds-phase-step [data-phase-icon] {
-          width: 32px;
-          height: 32px;
-          flex-shrink: 0;
-        }
-        .ds-phase-step [data-phase-label] {
-          display: block;
-          width: 100%;
-          text-align: center;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          line-height: 16px;
-          min-height: 16px;
-        }
-        .ds-eng-ctrl {
-          height: 36px;
-          display: inline-flex;
-          align-items: center;
-          box-sizing: border-box;
-        }
         .skip-link:focus { left: 8px; top: 8px; }
         @media (prefers-reduced-motion: reduce) {
           *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -131,150 +62,77 @@
 </head>
 <body class="bg-background text-on-surface font-body-md min-h-screen flex antialiased">
 <a class="skip-link" href="#main-content" data-i18n="skip">Saltar al contenido</a>
-<nav data-app-nav class="bg-white fixed left-0 top-0 h-screen w-64 border-r border-outline-variant/30 shadow-sm flex flex-col py-md z-50">
-<button type="button" class="sidebar-edge-toggle" data-sidebar-toggle aria-expanded="true" data-i18n-aria="aria.sidebarHide"><i data-lucide="chevron-left" class="icon-sm"></i></button>
-<div class="px-md mb-xl flex items-center gap-sm" data-brand-row>
-<img class="brand-mark" src="vendor/logo.png" width="40" height="40" alt="Dark Spear"/>
-<div class="brand-copy">
-<p class="font-headline-md text-headline-md font-bold text-primary leading-tight" data-i18n="brand">Dark Spear</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant leading-tight" data-i18n="brand.tagline">Consola SecOps</p>
+<nav data-app-nav class="ds-side" data-i18n-aria="aria.mainNav" aria-label="Principal">
+<a class="ds-brand" href="index.html"><img src="vendor/logo-mark.webp" width="38" height="38" alt=""/><span><b data-i18n="brand">Dark Spear</b><small data-i18n="brand.tagline">Consola SecOps</small></span></a>
+<div class="ds-side-list" data-nav-list>
+<div class="ds-group">
+<a href="index.html"><i data-lucide="layout-dashboard"></i><span data-i18n="nav.dashboard">Inicio</span></a>
+</div>
+<div class="ds-group">
+<p data-i18n="nav.secScan">Escaneo</p>
+<a href="active-scans.html"><i data-lucide="radar"></i><span data-i18n="nav.scans">Escaneos</span></a>
+<a href="engagement.html" aria-current="page"><i data-lucide="activity"></i><span data-i18n="nav.engagement">Sesión en vivo</span></a>
+</div>
+<div class="ds-group">
+<p data-i18n="nav.secFindings">Hallazgos</p>
+<a href="vulnerabilities.html"><i data-lucide="bug"></i><span data-i18n="nav.vulns">Vulnerabilidades</span></a>
+<a href="critical-findings.html"><i data-lucide="triangle-alert"></i><span data-i18n="nav.critical">Críticos y altos</span></a>
+<a href="assets.html"><i data-lucide="server"></i><span data-i18n="nav.assets">Activos</span></a>
+</div>
+<div class="ds-group">
+<p data-i18n="nav.secAnalysis">Análisis</p>
+<a href="osint.html"><i data-lucide="binoculars"></i><span data-i18n="nav.osint">OSINT</span></a>
+<a href="ad-assessment.html"><i data-lucide="network"></i><span data-i18n="nav.ad">Active Directory</span></a>
+<a href="attack-graph.html"><i data-lucide="share-2"></i><span data-i18n="nav.graph">Grafo de ataque</span></a>
+<a href="kill-chain.html"><i data-lucide="git-branch"></i><span data-i18n="nav.killchain">Kill Chain</span></a>
+<a href="mitre.html"><i data-lucide="shield"></i><span data-i18n="nav.mitre">MITRE ATT&amp;CK</span></a>
+</div>
+<div class="ds-group">
+<p data-i18n="nav.secReport">Informe y cumplimiento</p>
+<a href="reporting.html"><i data-lucide="file-text"></i><span data-i18n="nav.reporting">Informes</span></a>
+<a href="remediation-plan.html"><i data-lucide="list-checks"></i><span data-i18n="nav.remPlan">Plan de remediación</span></a>
+<a href="remediation-metrics.html"><i data-lucide="gauge"></i><span data-i18n="nav.metrics">Métricas de cierre</span></a>
+<a href="gdpr-alignment.html"><i data-lucide="scale"></i><span data-i18n="nav.gdpr">Alineación RGPD</span></a>
+<a href="maturity-index.html"><i data-lucide="grid-3x3"></i><span data-i18n="nav.maturity">Matriz de riesgos</span></a>
 </div>
 </div>
-<div class="flex-1 flex flex-col gap-base px-sm overflow-y-auto">
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="index.html">
-<i data-lucide="layout-dashboard"></i>
-<span data-i18n="nav.dashboard">Dashboard</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="remediation-metrics.html">
-<i data-lucide="gauge"></i>
-<span data-i18n="nav.metrics">Métricas de remediación</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-primary font-semibold border-l-4 border-primary bg-primary-container/10 transition-colors duration-200" href="engagement.html" aria-current="page">
-<i data-lucide="activity"></i>
-<span data-i18n="nav.engagement">Engagement activo</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="active-scans.html">
-<i data-lucide="radar"></i>
-<span data-i18n="nav.scans">Escaneos activos</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="vulnerabilities.html">
-<i data-lucide="bug"></i>
-<span data-i18n="nav.vulns">Vulnerabilidades</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="critical-findings.html">
-<i data-lucide="triangle-alert"></i>
-<span data-i18n="nav.critical">Hallazgos críticos</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="reporting.html">
-<i data-lucide="chart-column"></i>
-<span data-i18n="nav.reporting">Informes</span>
-</a>
-
-<div class="border-t border-outline-variant/30 mx-sm my-xs pt-sm flex flex-col gap-base">
-<p class="px-md pb-xs font-label-md text-label-md text-on-surface-variant uppercase tracking-wide" data-i18n="nav.govSection">Gobernanza</p>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="gdpr-alignment.html" data-nav-page="gdpr-alignment.html">
-<i data-lucide="scale"></i>
-<span data-i18n="nav.gdpr">Alineación RGPD</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="maturity-index.html" data-nav-page="maturity-index.html">
-<i data-lucide="grid-3x3"></i>
-<span data-i18n="nav.maturity">Matriz de riesgos</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="remediation-plan.html" data-nav-page="remediation-plan.html">
-<i data-lucide="list-checks"></i>
-<span data-i18n="nav.remPlan">Plan de remediación</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="kill-chain.html" data-nav-page="kill-chain.html">
-<i data-lucide="git-branch"></i>
-<span data-i18n="nav.killchain">Kill Chain</span>
-</a>
-</div>
-
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="osint.html">
-<i data-lucide="binoculars"></i>
-<span data-i18n="nav.osint">OSINT</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="ad-assessment.html"><i data-lucide="network"></i><span data-i18n="nav.ad">Active Directory</span></a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="attack-graph.html">
-<i data-lucide="share-2"></i>
-<span data-i18n="nav.graph">Grafo de ataque</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="mitre.html">
-<i data-lucide="swords"></i>
-<span data-i18n="nav.mitre">MITRE ATT&CK</span>
-</a>
-<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="assets.html">
-<i data-lucide="boxes"></i>
-<span data-i18n="nav.assets">Activos</span>
-</a>
-</div>
-<div class="mt-auto px-md flex flex-col gap-md">
-<a href="start-engagement.html" class="w-full py-sm px-md bg-[#0078D4] hover:bg-surface-tint text-white font-label-md text-label-md rounded-lg flex items-center justify-center gap-sm transition-colors shadow-sm">
-<i data-lucide="plus" class="icon-md"></i> <span data-i18n="nav.newScan">Nuevo escaneo</span>
-            </a>
-<div class="sidebar-prefs">
-<div class="ios-row">
-<span class="ios-row-label"><i data-lucide="moon" class="icon-sm" data-pref-icon="theme"></i><span class="ios-row-text" data-pref-label="theme">Oscuro</span></span>
-<button type="button" class="ios-switch" data-switch="theme" role="switch" aria-checked="false" data-i18n-aria="aria.themeSwitch"><span class="ios-switch-knob"></span></button>
-</div>
-<div class="ios-row">
-<span class="ios-row-label"><span class="ios-row-text font-mono-md text-[11px] tracking-wide" data-pref-code="lang">ES</span><span class="ios-row-text" data-pref-label="lang">Español</span></span>
-<button type="button" class="ios-switch" data-switch="lang" role="switch" aria-checked="false" data-i18n-aria="aria.langSwitch"><span class="ios-switch-knob"></span></button>
-</div>
-</div><div class="border-t border-outline-variant/30 pt-sm mt-sm">
-<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="settings.html">
-<i data-lucide="settings"></i>
-<span class="font-body-sm text-body-sm" data-i18n="nav.settings">Ajustes</span>
-</a>
-<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="help-center.html">
-<i data-lucide="circle-question-mark"></i>
-<span class="font-body-sm text-body-sm" data-i18n="nav.help">Centro de ayuda</span>
-</a>
-<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors duration-200" href="#">
-<i data-lucide="log-out"></i>
-<span class="font-body-sm text-body-sm" data-i18n="nav.signOut">Cerrar sesión</span>
-</a>
-</div>
+<div class="ds-side-foot">
+<a class="ds-account" href="profile.html"><span class="ds-ava" data-operator-avatar>DS</span><span><b data-operator-name data-i18n="nav.profile">Tu perfil</b><small data-operator-role data-i18n="nav.profileHint">Nombre, foto y cargo</small></span></a>
 </div>
 </nav>
+<nav class="ds-tabs" data-i18n-aria="aria.tabNav" aria-label="Pestañas">
+<a href="index.html"><i data-lucide="layout-dashboard"></i><span data-i18n="nav.dashboard">Inicio</span></a>
+<a href="active-scans.html" aria-current="page"><i data-lucide="radar"></i><span data-i18n="nav.scans">Escaneos</span></a>
+<a href="vulnerabilities.html"><i data-lucide="bug"></i><span data-i18n="nav.secFindings">Hallazgos</span></a>
+<a href="reporting.html"><i data-lucide="file-text"></i><span data-i18n="nav.reporting">Informes</span></a>
+<button type="button" data-more-open aria-haspopup="dialog"><i data-lucide="ellipsis"></i><span data-i18n="nav.more">Más</span></button>
+</nav>
 
-<div data-app-shell class="flex-1 ml-64 flex flex-col min-h-screen bg-background">
-<header data-app-header class="bg-white dark:bg-surface-container fixed top-0 right-0 left-64 h-16 border-b border-outline-variant/30 shadow-sm flex items-center justify-between px-lg z-40">
-<div class="relative w-96">
-<i data-lucide="search" class="absolute left-sm top-1/2 -translate-y-1/2 text-outline pointer-events-none"></i>
-<input class="w-full pl-xl pr-sm py-sm bg-surface-container-lowest border border-outline-variant/50 rounded-lg font-body-sm text-body-sm focus:outline-none focus:border-b-2 focus:border-b-[#0078D4] focus:rounded-b-none transition-all text-on-surface placeholder:text-outline/70" placeholder="Search findings, assets, or scans..." data-i18n-placeholder="search.placeholder" type="text"/>
-</div>
-<div class="flex items-center gap-md">
-<button class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors relative" type="button" aria-label="Notifications" data-i18n-aria="aria.notifications" type="button" aria-label="Notifications" data-i18n-aria="aria.notifications">
-<i data-lucide="bell"></i>
-<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full border border-white hidden"></span>
-</button>
-<a class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors" href="settings.html" aria-label="Settings" data-i18n-aria="aria.settings">
-<i data-lucide="settings"></i>
-</a>
-<div class="w-8 h-8 rounded-full bg-secondary-container overflow-hidden border border-outline-variant/30 cursor-pointer">
-<div class="w-full h-full flex items-center justify-center bg-primary-container/15 text-primary font-label-md" aria-hidden="true">DS</div>
-</div>
-</div>
+<div data-app-shell class="flex-1 ml-64 flex flex-col h-screen overflow-hidden bg-background">
+<header data-app-header class="ds-top">
+<button type="button" class="k-iconbtn ds-wide" data-sidebar-toggle aria-expanded="true" data-i18n-aria="aria.sidebarHide" aria-label="Ocultar menú"><i data-lucide="panel-left-close"></i></button>
+<a class="ds-brand-m" href="index.html" aria-label="Dark Spear"><img src="vendor/logo-mark.webp" width="34" height="34" alt=""/><b>Dark Spear</b></a>
+<button type="button" class="k-search" aria-haspopup="dialog" data-i18n-aria="search.placeholder" aria-label="Buscar"><i data-lucide="search"></i><span data-i18n="search.placeholder">Buscar</span><kbd class="k-kbd">Ctrl K</kbd></button>
+<span class="ds-grow"></span>
+<div class="ds-lang ds-wide" role="group" data-i18n-aria="aria.langSwitch" aria-label="Idioma"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+<button type="button" class="ds-theme ds-wide" data-switch="theme" role="switch" aria-checked="false" data-i18n-aria="aria.themeSwitch" aria-label="Tema"><i data-lucide="sun"></i><i data-lucide="moon"></i><span></span></button>
+<span class="ds-help-slot" data-help-slot></span>
+<a class="k-iconbtn ds-bell" href="notifications.html" data-i18n-aria="aria.notifications" aria-label="Avisos"><i data-lucide="bell"></i><span class="bg-error hidden"></span></a>
+<a class="k-iconbtn ds-wide" href="settings.html" data-i18n-aria="aria.settings" aria-label="Ajustes"><i data-lucide="settings"></i></a>
+<a class="ds-new" href="start-engagement.html" data-i18n-aria="nav.newScan" aria-label="Nuevo escaneo"><i data-lucide="plus"></i><span data-i18n="nav.newScan">Nuevo escaneo</span></a>
 </header>
 
-<main id="main-content" class="flex-1 mt-16 p-lg pb-24 max-w-container-max mx-auto w-full">
-<nav class="flex items-center gap-xs font-body-sm text-body-sm text-on-surface-variant mb-md" aria-label="Breadcrumb">
-<a class="hover:text-primary transition-colors" href="active-scans.html">Active Scans</a>
-<i data-lucide="chevron-right" class="icon-sm text-outline"></i>
-<span class="text-on-surface font-semibold" id="engine-target-crumb">—</span>
-</nav>
-<div class="mb-lg flex flex-wrap items-start justify-between gap-md" id="engine-header">
+<main id="main-content" class="flex-1 mt-16 p-lg overflow-y-auto">
+<div class="ds-page">
+<a class="ds-back" href="active-scans.html"><i data-lucide="arrow-left"></i><span data-i18n="nav.scans">Escaneos</span></a>
+<div class="ds-title" id="engine-header">
 <div>
-<h2 class="font-headline-xl text-headline-xl text-on-surface mb-xs" data-i18n="eng.title">Engagement activo</h2>
-<p class="font-body-md text-body-md text-secondary"><span data-i18n="eng.feed">Feed en vivo</span> · <span id="engine-target-lead">—</span></p>
+<h1 data-i18n="eng.title">Sesión en vivo</h1>
+<p><span id="engine-target-lead">—</span><span id="engine-target-crumb" hidden></span></p>
 </div>
-<div class="flex flex-wrap gap-sm" id="engine-toolbar">
-<button type="button" id="engine-findings-btn" class="px-md py-sm rounded-lg border border-outline-variant font-label-md text-secondary hover:bg-surface-container-low flex items-center gap-xs">
-<i data-lucide="bug" class="icon-sm"></i>
-<span id="engine-findings-btn-label">Hallazgos (0)</span>
-</button>
-<button type="button" id="engine-export-btn" class="px-md py-sm rounded-lg border border-outline-variant font-label-md text-secondary hover:bg-surface-container-low flex items-center gap-xs"><i data-lucide="download" class="icon-sm"></i> Export JSON</button>
+<div class="ds-actions" id="engine-toolbar">
+<button type="button" id="engine-findings-btn" class="ds-btn"><i data-lucide="bug"></i><span id="engine-findings-btn-label">Hallazgos (0)</span></button>
+<button type="button" id="engine-export-btn" class="ds-btn"><i data-lucide="download"></i>JSON</button>
 </div>
 </div>
 <div id="engine-banner" class="rounded-lg border border-outline-variant/40 bg-surface-container-low px-md py-sm font-body-sm text-on-surface mb-md" hidden></div>
@@ -290,81 +148,62 @@
 </div>
 
 <div id="engine-live" hidden>
-<div class="glass-panel rounded-lg px-lg py-md mb-xl grid grid-cols-1 xl:grid-cols-[minmax(16rem,1fr)_auto] gap-md items-center">
+<section class="ds-card ds-session">
 <div class="ds-phase-wrap">
 <div class="ds-phase-rail"><div id="phase-fill" style="width:0%"></div></div>
-<ol class="ds-phase-track" aria-label="Fases del engagement">
+<ol class="ds-phase-track" data-i18n-aria="eng.phases" aria-label="Fases">
 <li class="ds-phase-step" data-phase-step="1">
-<div data-phase-icon class="rounded-full bg-surface-variant text-outline flex items-center justify-center border-2 border-surface">
-<span class="font-label-md text-label-md">1</span>
-</div>
-<span data-phase-label class="font-label-md text-label-md text-outline">Intelligence</span>
+<div data-phase-icon class="rounded-full bg-surface-variant text-outline flex items-center justify-center"><span class="font-label-md text-label-md">1</span></div>
+<span data-phase-label data-i18n="phase.1">Reconocimiento</span>
 </li>
 <li class="ds-phase-step" data-phase-step="2">
-<div data-phase-icon class="rounded-full bg-surface-variant text-outline flex items-center justify-center border-2 border-surface">
-<span class="font-label-md text-label-md">2</span>
-</div>
-<span data-phase-label class="font-label-md text-label-md text-outline">Enum &amp; Vuln</span>
+<div data-phase-icon class="rounded-full bg-surface-variant text-outline flex items-center justify-center"><span class="font-label-md text-label-md">2</span></div>
+<span data-phase-label data-i18n="phase.2">Enumeración</span>
 </li>
 <li class="ds-phase-step" data-phase-step="3">
-<div data-phase-icon class="rounded-full bg-surface-variant text-outline flex items-center justify-center border-2 border-surface">
-<span class="font-label-md text-label-md">3</span>
-</div>
-<span data-phase-label class="font-label-md text-label-md text-outline">Exploitation</span>
+<div data-phase-icon class="rounded-full bg-surface-variant text-outline flex items-center justify-center"><span class="font-label-md text-label-md">3</span></div>
+<span data-phase-label data-i18n="phase.3">Explotación</span>
 </li>
 <li class="ds-phase-step" data-phase-step="4">
-<div data-phase-icon class="rounded-full bg-surface-variant text-outline flex items-center justify-center border-2 border-surface">
-<span class="font-label-md text-label-md">4</span>
-</div>
-<span data-phase-label class="font-label-md text-label-md text-outline">Post-Exploit</span>
+<div data-phase-icon class="rounded-full bg-surface-variant text-outline flex items-center justify-center"><span class="font-label-md text-label-md">4</span></div>
+<span data-phase-label data-i18n="phase.4">Post-explotación</span>
 </li>
 </ol>
 </div>
-<div class="flex flex-wrap items-center gap-sm xl:pl-lg xl:border-l border-outline-variant/30 justify-start xl:justify-end">
-<select id="engine-feed-filter" class="ds-eng-ctrl fluent-input bg-surface-container-lowest rounded-lg px-sm font-body-sm text-body-sm min-w-[9.5rem]" aria-label="Filtrar feed">
-<option value="all">Todo el feed</option>
-<option value="recon">Recon (nmap, curl)</option>
-<option value="enum">Enumeración (ffuf, gobuster)</option>
-<option value="exploit">Explotación (sqlmap, vulns)</option>
-<option value="findings">Hallazgos</option>
-<option value="other">Otros</option>
-</select>
-<label class="ds-eng-ctrl font-body-sm text-on-surface-variant gap-xs whitespace-nowrap px-xs">
-<input id="engine-feed-hide-noise" type="checkbox" checked class="rounded border-outline-variant"/>
-Ocultar ruido
-</label>
-<button type="button" id="pause-scan-btn" class="ds-eng-ctrl px-md rounded-lg border border-outline-variant font-label-md text-on-surface hover:bg-surface-container-low gap-xs" data-i18n="eng.pause">
-<i data-lucide="pause" class="icon-sm"></i>
-<span>Pausar</span>
-</button>
-<button type="button" id="resume-scan-btn" hidden class="ds-eng-ctrl px-md rounded-lg border border-primary-container font-label-md text-primary hover:bg-primary-container/10 gap-xs" data-i18n="eng.resume">
-<i data-lucide="play" class="icon-sm"></i>
-<span>Reanudar</span>
-</button>
-<button type="button" id="finish-scan-btn" class="ds-eng-ctrl px-md rounded-lg border border-outline-variant font-label-md text-secondary hover:bg-surface-container-low gap-xs" data-i18n="eng.finish">
-<i data-lucide="square" class="icon-sm"></i>
-<span>Finalizar</span>
-</button>
-<button type="button" id="advance-phase-btn" class="ds-eng-ctrl bg-primary-container text-on-primary-container font-label-md text-label-md px-md rounded-lg hover:bg-surface-tint transition-colors gap-xs">
-<span>Avanzar fase</span>
-<i data-lucide="arrow-right" class="icon-sm"></i>
-</button>
+<div class="ds-controls">
+<button type="button" id="pause-scan-btn" class="ds-btn" data-ico="pause" data-i18n="eng.pause">Pausar</button>
+<button type="button" id="resume-scan-btn" hidden class="ds-btn" data-ico="play" data-i18n="eng.resume">Reanudar</button>
+<button type="button" id="finish-scan-btn" class="ds-btn" data-ico="stop" data-i18n="eng.finish">Finalizar</button>
+<button type="button" id="advance-phase-btn" class="ds-btn main"><span data-i18n="eng.advance">Avanzar fase</span><i data-lucide="arrow-right"></i></button>
 </div>
+</section>
+<div class="ds-bar">
+<h2 data-i18n="eng.feed">Feed en vivo</h2>
+<select id="engine-feed-filter" class="fluent-input" data-i18n-aria="eng.filterFeed" aria-label="Filtrar feed">
+<option value="all" data-i18n="eng.fAll">Todo</option>
+<option value="recon" data-i18n="eng.fRecon">Reconocimiento (nmap, curl)</option>
+<option value="enum" data-i18n="eng.fEnum">Enumeración (ffuf, gobuster)</option>
+<option value="exploit" data-i18n="eng.fExploit">Explotación (sqlmap)</option>
+<option value="findings" data-i18n="nav.secFindings">Hallazgos</option>
+<option value="other" data-i18n="eng.fOther">Otros</option>
+</select>
+<label class="ds-check"><input id="engine-feed-hide-noise" type="checkbox" checked/><span data-i18n="eng.hideNoise">Ocultar ruido</span></label>
 </div>
 
 <div id="engine-live-body" class="flex flex-col lg:flex-row gap-lg items-start">
-<div id="engine-feed" class="grid grid-cols-1 gap-md min-w-0 flex-1 w-full"></div>
-<aside id="engine-findings" class="w-full lg:w-[24rem] shrink-0 lg:sticky lg:top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overflow-x-hidden glass-panel rounded-xl p-lg border border-primary-container/30 min-w-0" hidden>
+<div id="engine-feed" data-i18n-aria="eng.waiting" aria-label="Esperando el primer resultado del motor…" role="log" class="grid grid-cols-1 gap-md min-w-0 flex-1 w-full"></div>
+<aside id="engine-findings" class="w-full lg:w-[24rem] shrink-0 lg:sticky lg:top-0 max-h-[calc(100dvh-6.5rem)] overflow-y-auto overflow-x-hidden glass-panel rounded-xl p-lg border border-primary-container/30 min-w-0" hidden>
 <div class="flex items-center justify-between mb-md gap-sm">
-<h3 class="font-headline-md text-on-surface flex items-center gap-sm"><i data-lucide="bug" class="icon-md text-primary"></i> Hallazgos</h3>
+<h3 class="font-headline-md text-on-surface flex items-center gap-sm"><i data-lucide="bug" class="icon-md text-primary"></i> <span data-i18n="nav.secFindings">Hallazgos</span></h3>
 <button type="button" id="engine-findings-close" class="p-sm rounded hover:bg-surface-container-low" aria-label="Cerrar"><i data-lucide="x"></i></button>
 </div>
-<p class="font-body-sm text-on-surface-variant mb-md">Revisa cada hallazgo: acepta para el informe o rechaza falsos positivos.</p>
+<p class="font-body-sm text-on-surface-variant mb-md" data-i18n="eng.review">Acepta lo que va al informe y rechaza los falsos positivos.</p>
 <div id="engine-findings-list" class="flex flex-col gap-sm min-w-0"></div>
 </aside>
 </div>
 </div>
 
+</div>
 <div id="engine-confirm" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-lg">
 <div class="glass-panel rounded-xl p-xl max-w-lg w-full flex flex-col gap-md">
 <h3 class="font-headline-md text-on-surface flex items-center gap-sm"><i data-lucide="shield-alert" class="text-error"></i> Aprobar herramienta peligrosa</h3>

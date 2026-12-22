@@ -68,7 +68,7 @@ Tres piezas que se integran en un solo producto, no proyectos separados:
 |---|---|
 | **`backend/js/`** — el motor | `playbook.js` orquesta las 4 fases PTES y las sondas (`curl`, `nmap`, `whatweb`, `gobuster`, `hydra`, `katana`, `wapiti`, `arjun`, `dalfox`). `vuln-kb.js` es el catálogo de payloads: inyección SQL/NoSQL, XSS reflejado, open redirect, IDOR, JWT (crackeo offline HS256 y bypass `alg=none`), secretos en bundles JS, fingerprint de WAF/CDN y de proveedor cloud, SSRF hacia metadata AWS, bucket S3 público, OSINT vía Wayback Machine, más los parsers de wapiti/arjun/dalfox (scan activo, descubrimiento de parámetros y confirmación de XSS encadenados). `finding-heuristics.js` evalúa cada sonda contra su propio paso. Todo corre en el navegador y habla con `bridge.py` solo para ejecutar el binario permitido. |
 | **`backend/`** — el servidor | `bridge.py` (stdlib + `cryptography`) es el único punto de confianza: whitelist de herramientas, *scope-lock*, gate de 4 fases PTES, keystore cifrado del pool de Ollama Cloud, persistencia de hallazgos con evidencia hasheada. Arranca también el panel embebido en un hilo: un proceso, un puerto que abrir. |
-| **`panel/`** — la consola | 30 pantallas: dashboard, engagement activo, aprobación de herramientas, hallazgos críticos, Attack Graph, MITRE ATT&CK (36 técnicas con detección propia, mapeadas por hallazgo real), OSINT, gobernanza (RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain) y reporting (JSON/HTML, informe integral con ficha por hallazgo). `panel/vendor/engine/js/` es una copia sincronizada de `backend/js/` vía `scripts/sync-engine-js.py`, para ejecutar el mismo motor sin bundler. |
+| **`panel/`** — la consola | 31 pantallas: inicio, sesión en vivo, aprobación de herramientas, hallazgos críticos, Attack Graph, MITRE ATT&CK (36 técnicas con detección propia, mapeadas por hallazgo real), OSINT, gobernanza (RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain) y reporting (JSON/HTML, informe integral con ficha por hallazgo). `panel/vendor/engine/js/` es una copia sincronizada de `backend/js/` vía `scripts/sync-engine-js.py`, para ejecutar el mismo motor sin bundler. |
 
 El historial de diseño técnico del motor (spec + plan de implementación por pieza, con revisión de código en cada paso) vive en `backend/docs/superpowers/`.
 
@@ -188,17 +188,19 @@ Los scripts reevalúan heurísticas tras cada sonda (igual que el motor en produ
 
 ## <img src="docs/assets/icons/list-checks.svg" width="20" height="20" valign="middle"/> Qué incluye
 
-- Dashboard, escaneos activos, vulnerabilidades y hallazgos críticos
-- Engagement activo, New Scan, aprobación de herramientas peligrosas
+- Inicio que dice qué toca hacer: hallazgos urgentes, escaneo en marcha, reparto por severidad y ritmo de cierre a 7, 30 o 90 días
+- Escaneos, vulnerabilidades y hallazgos críticos en tarjetas, con filtro por severidad y buscador
+- Ficha de hallazgo y plan de remediación con pasos que se marcan y calendario de plazos según la severidad. Lo marcado se guarda en el navegador y no cambia el estado del hallazgo en el motor
+- Sesión en vivo, nuevo escaneo con resumen antes de lanzar, aprobación de herramientas peligrosas
 - Playbook determinista (60+ sondas, sin LLM) + agente ReAct con LLM, seleccionables por engagement
 - Reporting (JSON / HTML) e informe integral con portada de organización/auditor (Ajustes → Perfil), una ficha por hallazgo con evidencia en estilo terminal, KPIs por severidad, causa raíz y controles observados
 - Gobernanza: alineación RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain
 - Attack Graph, evidencia de grafo, MITRE ATT&CK (36 técnicas mapeadas a hallazgos reales), OSINT (DNS, WHOIS, crt.sh, Wayback Machine), activos
 - Perfil de usuario, centro de notificaciones, ajustes (tema, idioma y 7 colores de acento), Acerca de
-- Buscador de páginas y hallazgos (`Ctrl K` o `/`), ayuda en cada pantalla y versión móvil con menú deslizante
+- Buscador de páginas y hallazgos (`Ctrl K` o `/`), ayuda en cada pantalla y versión móvil con barra inferior
 - Motor: *scope-lock*, gate de 4 fases PTES, pool de API keys con rotación, hallazgos con evidencia hasheada a disco, catálogo propio de CVSS/CWE/MITRE por tipo de hallazgo
 
-Tema claro/oscuro e idioma ES/EN se guardan en el navegador (`ds-theme`, `ds-lang`). El menú lateral se retrae a un rail de iconos (`ds-sidebar`). El acento se guarda en `ds-accent`.
+Tema claro/oscuro e idioma ES/EN se guardan en el navegador (`ds-theme`, `ds-lang`). La barra lateral se pliega a iconos con su botón o con la tecla `[` (`ds-sidebar`). El acento se guarda en `ds-accent`.
 
 ### Informe
 
@@ -212,15 +214,18 @@ Desde **Informes → Vista previa** eliges secciones y formato:
 
 Los ficheros se llaman `dark-spear_<objetivo>_<fecha>`. Si faltan organización, clasificación o auditor, la vista previa lo avisa; ese aviso no sale en el documento.
 
-<img src="docs/assets/panel-antes-despues.webp" alt="Antes y después: el PDF generado con la consola en oscuro y el informe en el móvil"/>
+<img src="docs/assets/panel-antes-despues.webp" alt="Antes y después: inicio en escritorio y en el móvil, y el PDF generado con la consola en oscuro"/>
 
 ### Trabajar en la interfaz
+
+El menú, la barra inferior y la cabecera se definen una sola vez, en `scripts/sync-shell.py`, que los escribe en las 31 páginas. No los edites a mano en el HTML.
 
 El panel no carga nada de Internet: fuentes, Chart.js y Tailwind compilado van en `panel/vendor/`. Si añades clases de Tailwind, recompila; y pasa las pruebas antes de subir:
 
 ```bash
 cd scripts/panel-css && npm install && npm run build
-cd ../.. && node scripts/test-panel-ui.mjs   # la parte de navegador necesita Playwright y Chrome
+cd ../.. && python3 scripts/sync-shell.py    # solo si cambias el menú o la cabecera
+node scripts/test-panel-ui.mjs               # la parte de navegador necesita Playwright y Chrome
 ```
 
 ## <img src="docs/assets/icons/folder-tree.svg" width="20" height="20" valign="middle"/> Estructura
@@ -233,11 +238,12 @@ dark_spear/
 │       ├── tokens.css              Design tokens (tema claro/oscuro)
 │       ├── tailwind.css            Utilidades compiladas (scripts/panel-css)
 │       ├── report.css              Hoja del informe: pantalla, PDF y HTML exportado
-│       ├── ui-kit.css, ui-kit.js   Móvil, buscador, ayuda, acentos, Acerca de
+│       ├── ui-kit.css, ui-kit.js   Navegación, tarjetas, buscador, ayuda, acentos
 │       ├── export.js               Exportación HTML / PDF / JSON / CSV
 │       ├── i18n.js                 Textos ES/EN
 │       ├── panel-live.js           Lógica de la consola
-│       ├── finding-dossier.js      Ficha de hallazgo
+│       ├── finding-dossier.js      Contenido de cada hallazgo (CVSS, normas, pasos)
+│       ├── remediation.js          Ficha de hallazgo, plan y calendario de plazos
 │       └── engine/js/              ⟲ copia sincronizada de backend/js/
 │                                    (scripts/sync-engine-js.py)
 │
@@ -257,7 +263,7 @@ dark_spear/
 │   └── docs/superpowers/         Specs + planes de implementación
 │
 ├── 📜 scripts/                   start-dark-spear.sh · sync-engine-js.py
-│                                  test-playbook-*.mjs
+│                                  sync-shell.py · test-*.mjs
 │
 └── 📄 LICENSE                    MIT
 ```

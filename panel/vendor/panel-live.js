@@ -162,127 +162,6 @@
     return q.length ? "finding-detail.html?" + q.join("&") : "finding-detail.html";
   }
 
-  function renderTrendsChart(findings) {
-    var live = document.getElementById("trends-chart-live");
-    var empty = document.getElementById("trends-chart-empty");
-    var svg = document.getElementById("trends-chart-svg");
-    if (!svg) return;
-
-    var days = 30;
-    var now = Date.now();
-    var dayMs = 86400000;
-    var buckets = [];
-    var i;
-    for (i = days - 1; i >= 0; i--) {
-      buckets.push({
-        start: now - (i + 1) * dayMs,
-        end: now - i * dayMs,
-        critical: 0,
-        other: 0,
-      });
-    }
-
-    (findings || []).forEach(function (f) {
-      var ts = normalizeTs(f.created_at) || now;
-      for (i = 0; i < buckets.length; i++) {
-        if (ts >= buckets[i].start && ts < buckets[i].end) {
-          var s = String(f.severity || "").toLowerCase();
-          if (s === "critical") buckets[i].critical++;
-          else buckets[i].other++;
-          break;
-        }
-      }
-    });
-
-    var total = buckets.reduce(function (acc, b) {
-      return acc + b.critical + b.other;
-    }, 0);
-
-    if (!total) {
-      if (empty) empty.hidden = false;
-    } else {
-      if (empty) empty.hidden = true;
-    }
-
-    var maxVal = 1;
-    buckets.forEach(function (b) {
-      maxVal = Math.max(maxVal, b.critical, b.other, b.critical + b.other);
-    });
-    var yMax = total ? (maxVal <= 5 ? 5 : maxVal <= 10 ? 10 : maxVal <= 25 ? 25 : Math.ceil(maxVal / 10) * 10) : 50;
-
-    var x0 = 48;
-    var x1 = 632;
-    var yTop = 12;
-    var yBase = 148;
-    var plotH = yBase - yTop;
-
-    function scaleY(v) {
-      return yBase - (v / yMax) * plotH;
-    }
-
-    function scaleX(idx) {
-      if (buckets.length <= 1) return x0;
-      return x0 + (idx / (buckets.length - 1)) * (x1 - x0);
-    }
-
-    function smoothLine(values) {
-      var pts = values.map(function (v, idx) {
-        return { x: scaleX(idx), y: scaleY(v) };
-      });
-      if (!pts.length) return "";
-      var d = "M" + pts[0].x.toFixed(1) + "," + pts[0].y.toFixed(1);
-      for (i = 1; i < pts.length; i++) {
-        var prev = pts[i - 1];
-        var curr = pts[i];
-        var cpx = ((prev.x + curr.x) / 2).toFixed(1);
-        d += " C" + cpx + "," + prev.y.toFixed(1) + " " + cpx + "," + curr.y.toFixed(1) + " " + curr.x.toFixed(1) + "," + curr.y.toFixed(1);
-      }
-      return d;
-    }
-
-    function areaPath(values) {
-      var line = smoothLine(values);
-      if (!line) return "";
-      var lastX = scaleX(buckets.length - 1).toFixed(1);
-      return line + " L" + lastX + "," + yBase + " L" + x0 + "," + yBase + " Z";
-    }
-
-    var critVals = buckets.map(function (b) { return b.critical; });
-    var otherVals = buckets.map(function (b) { return b.other; });
-
-    function fmtDay(ts) {
-      var d = new Date(ts);
-      try {
-        return d.toLocaleDateString(uiLocale(), { month: "short", day: "numeric" });
-      } catch (e) {
-        return d.getMonth() + 1 + "/" + d.getDate();
-      }
-    }
-
-    var labelStart = fmtDay(buckets[0].start);
-    var labelMid = fmtDay(buckets[Math.floor(buckets.length / 2)].start);
-    var labelEnd = fmtDay(buckets[buckets.length - 1].start);
-    var yMid = Math.round(yMax / 2);
-
-    svg.innerHTML =
-      '<g font-family="JetBrains Mono, monospace" font-size="11" fill="#717783">' +
-      '<text x="36" y="18" text-anchor="end">' + yMax + '</text>' +
-      '<text x="36" y="84" text-anchor="end">' + yMid + '</text>' +
-      '<text x="36" y="150" text-anchor="end">0</text>' +
-      '<text x="48" y="166">' + escapeHtml(labelStart) + '</text>' +
-      '<text x="344" y="166" text-anchor="middle">' + escapeHtml(labelMid) + '</text>' +
-      '<text x="628" y="166" text-anchor="end">' + escapeHtml(labelEnd) + '</text>' +
-      '</g>' +
-      '<line x1="48" y1="12" x2="48" y2="148" stroke="#c0c7d4" stroke-opacity="0.45"/>' +
-      '<line x1="48" y1="148" x2="632" y2="148" stroke="#c0c7d4" stroke-opacity="0.45"/>' +
-      '<line x1="48" y1="80" x2="632" y2="80" stroke="#c0c7d4" stroke-opacity="0.25"/>' +
-      '<line x1="48" y1="12" x2="632" y2="12" stroke="#c0c7d4" stroke-opacity="0.18"/>' +
-      '<path d="' + areaPath(otherVals) + '" fill="#0a8575" fill-opacity="0.16"/>' +
-      '<path d="' + smoothLine(otherVals) + '" fill="none" stroke="#0a8575" stroke-opacity="0.45" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' +
-      '<path d="' + areaPath(critVals) + '" fill="#ba1a1a" fill-opacity="0.12"/>' +
-      '<path d="' + smoothLine(critVals) + '" fill="none" stroke="#ba1a1a" stroke-width="2" vector-effect="non-scaling-stroke"/>';
-  }
-
   function toggleViews(emptyId, liveId, hasData) {
     var empty = document.getElementById(emptyId);
     var live = document.getElementById(liveId);
@@ -291,7 +170,7 @@
   }
 
   function escapeHtml(s) {
-    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function tKey(key, fallback) {
@@ -580,6 +459,7 @@
     if (!listView || !detailView || !cardsEl) return null;
 
     var state = { scans: [], listSearch: "", scanId: null, findings: [], meta: null };
+    var sevCache = {};
     var scanId = new URLSearchParams(location.search).get("scan");
 
     function setView(mode) {
@@ -616,53 +496,39 @@
       if (emptyEl) emptyEl.hidden = true;
       cardsEl.hidden = false;
       list.forEach(function (s) {
-        var badge = s.active
-          ? '<span class="bg-primary-container/15 text-primary font-label-md text-label-md px-sm py-xs rounded shrink-0">' +
-            tKey("scan.running", "En curso") + "</span>"
-          : '<span class="bg-surface-container-high text-on-surface-variant font-label-md text-label-md px-sm py-xs rounded shrink-0">' +
-            escapeHtml(scanStatusName(s.status)) + "</span>";
-        var hint = (s.findings_count != null ? s.findings_count : 0) + " " + tKey("scan.findings", "hallazgos");
-        var title = scanDisplayName(s);
-        var sub = (s.name || s.objective)
-          ? "Target: " + (s.target || "—") + " · Scope: " + (s.scope || "—")
-          : "Scope: " + (s.scope || "—");
+        var open = cfg.pageFile + "?scan=" + encodeURIComponent(s.id);
         var runs = Number(s.run_count) || 1;
+        var meta = [
+          s.started_at ? relativeTime(s.started_at) : "",
+          s.active && s.phase ? tKey("phase." + s.phase, "Fase " + s.phase) : "",
+          s.use_ai === false ? tKey("scan.playbook", "Playbook") : "",
+          runs > 1 ? runs + " " + tKey("scan.runs", "ejecuciones") : "",
+        ].filter(Boolean);
         var card = document.createElement("article");
-        card.className = "glass-panel rounded-xl p-md flex flex-col gap-md";
+        card.className = "sc";
         card.innerHTML =
-          '<div class="flex justify-between items-start gap-md">' +
-          '<div class="min-w-0">' +
-          '<h3 class="font-headline-md text-headline-md text-on-surface truncate">' + escapeHtml(title) + "</h3>" +
-          '<p class="font-mono-md text-mono-md text-secondary mt-xs truncate">' + escapeHtml(sub) + "</p>" +
-          "</div>" + badge + "</div>" +
-          '<div class="flex flex-wrap gap-md font-body-sm text-on-surface-variant border-t border-outline-variant/30 pt-sm">' +
-          "<span>" + escapeHtml(formatEngagementStarted(s.started_at)) + "</span>" +
-          (s.phase ? "<span>Fase " + escapeHtml(String(s.phase)) + "</span>" : "") +
-          (s.use_ai === false
-            ? "<span>" + escapeHtml(tKey("scan.playbook", "Playbook")) + "</span>"
-            : "") +
-          (runs > 1
-            ? "<span>" + runs + " " + escapeHtml(tKey("scan.runs", "ejecuciones")) + "</span>"
-            : "") +
-          "<span>" + escapeHtml(hint) + "</span></div>" +
-          '<div class="flex flex-wrap justify-end gap-sm">' +
-          (cfg.scanTargetCta
-            ? '<a class="px-md py-sm bg-primary-container text-on-primary-container rounded-lg font-label-md flex items-center gap-xs hover:bg-primary transition-colors shadow-sm" href="' +
-              scanEngagementUrl(s) + '">' +
-              '<i data-lucide="radar" class="icon-sm"></i><span>' +
-              escapeHtml(tKey("osint.scanTarget", "Escanear este target")) + "</span></a>" +
-              '<a class="px-md py-sm rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface font-label-md flex items-center gap-xs hover:bg-surface-container-low transition-colors" href="' +
-              cfg.pageFile + "?scan=" + encodeURIComponent(s.id) + '">' +
-              '<i data-lucide="' + (cfg.ctaIcon || "arrow-right") + '" class="icon-sm"></i><span>' +
-              escapeHtml(cfg.ctaLabel || tKey("scan.open", "Abrir")) + "</span></a>"
-            : '<a class="px-md py-sm bg-primary-container text-on-primary-container rounded-lg font-label-md flex items-center gap-xs hover:bg-primary transition-colors" href="' +
-              cfg.pageFile + "?scan=" + encodeURIComponent(s.id) + '">' +
-              '<i data-lucide="' + (cfg.ctaIcon || "arrow-right") + '" class="icon-sm"></i><span>' +
-              escapeHtml(cfg.ctaLabel || tKey("scan.open", "Abrir")) + "</span></a>") +
-          "</div>";
+          '<div class="sc-head"><h3><a href="' + open + '">' + escapeHtml(scanDisplayName(s)) + "</a></h3>" +
+          '<span class="chip" data-tone="' + (s.active ? "live" : "done") + '">' + escapeHtml(s.active ? tKey("scan.running", "En curso") : scanStatusName(s.status)) + "</span></div>" +
+          '<p class="sc-target">' + escapeHtml(s.target || "—") + (s.scope && s.scope !== s.target ? " <span>" + escapeHtml(s.scope) + "</span>" : "") + "</p>" +
+          '<div class="sc-sev" data-sev-of="' + escapeHtml(s.id) + '"><span class="sev-bar"></span><b>' + escapeHtml(tCount("count.finding", Number(s.findings_count) || 0, "hallazgo", "hallazgos")) + "</b></div>" +
+          '<div class="sc-foot"><span>' + meta.map(escapeHtml).join(" · ") + "</span>" +
+          (cfg.scanTargetCta ? '<a class="ds-btn small" href="' + escapeHtml(scanEngagementUrl(s)) + '"><i data-lucide="radar"></i>' + escapeHtml(tKey("osint.scanTarget", "Escanear este target")) + "</a>" : "") +
+          '<span class="sc-go"><span>' + escapeHtml(cfg.ctaLabel || tKey("scan.open", "Abrir")) + '</span><i data-lucide="arrow-right"></i></span></div>';
         cardsEl.appendChild(card);
       });
       if (window.lucide) lucide.createIcons();
+      fillSeverities(list);
+    }
+
+    /** La lista del bridge solo trae el total: el reparto se pide aparte y se guarda. */
+    function fillSeverities(list) {
+      list.forEach(function (s) {
+        var job = sevCache[s.id] || (sevCache[s.id] = loadScanFindings(s.id).then(sevCounts));
+        job.then(function (counts) {
+          var box = cardsEl.querySelector('[data-sev-of="' + CSS.escape(String(s.id)) + '"] .sev-bar');
+          if (box) box.outerHTML = sevBarHtml(counts);
+        });
+      });
     }
 
     function showList() {
@@ -702,8 +568,8 @@
           var scanName = scanDisplayName(meta) || id;
           subEl.textContent =
             scanName +
-            " · Target: " + (meta.target || "—") +
-            (meta.scope ? " · Scope: " + meta.scope : "") +
+            " · " + tKey("common.target", "Objetivo") + ": " + (meta.target || "—") +
+            (meta.scope ? " · " + tKey("common.scope", "Alcance") + ": " + meta.scope : "") +
             " · " + findings.length + " " + tKey("scan.findings", "hallazgos");
         }
         if (typeof cfg.onDetail === "function") cfg.onDetail(findings, meta, id, status);
@@ -735,10 +601,10 @@
     var el = document.getElementById(containerId);
     if (!el) return;
     var c = sevCounts(findings || []);
-    el.innerHTML = ["critical", "high", "medium", "low", "info"].map(function (k) {
-      return '<div class="glass-panel rounded-lg p-md text-center"><p class="font-label-md text-on-surface-variant uppercase">' +
-        escapeHtml(sevName(k)) + '</p><p class="font-headline-xl">' + c[k] + "</p></div>";
-    }).join("");
+    el.className = "ds-card sev-sum";
+    el.innerHTML = sevBarHtml(c) + "<ul>" + SEV_ORDER.map(function (k) {
+      return '<li data-sev="' + k + '"><i></i><b>' + c[k] + "</b>" + escapeHtml(sevName(k)) + "</li>";
+    }).join("") + "</ul>";
   }
 
   var REPORT_CHAPTER_LINKS = [
@@ -1647,8 +1513,8 @@
           : tCount("count.finding", s.findings_count || 0, "hallazgo", "hallazgos");
         var title = scanDisplayName(s);
         var sub = (s.name || s.objective)
-          ? "Target: " + (s.target || "—") + " · Scope: " + (s.scope || "—")
-          : "Scope: " + (s.scope || "—");
+          ? tKey("common.target", "Objetivo") + ": " + (s.target || "—") + " · " + tKey("common.scope", "Alcance") + ": " + (s.scope || "—")
+          : tKey("common.scope", "Alcance") + ": " + (s.scope || "—");
         var card = document.createElement("article");
         card.className = "glass-panel rounded-xl p-md flex flex-col gap-md";
         card.innerHTML =
@@ -1758,7 +1624,7 @@
         if (titleEl) titleEl.textContent = scanDisplayName(meta) || id;
         if (subEl) {
           subEl.textContent =
-            (meta.scope ? "Scope: " + meta.scope + " · " : "") +
+            (meta.scope ? tKey("common.scope", "Alcance") + ": " + meta.scope + " · " : "") +
             tCount("count.finding", findings.length || 0, "hallazgo", "hallazgos") + " · " +
             tCount("count.tech", Object.keys(state.observed).length, "técnica", "técnicas") + " MITRE";
         }
@@ -1847,139 +1713,7 @@
   function relativeTime(ts) {
     if (!ts) return "—";
     var ms = normalizeTs(ts);
-    if (!ms) return "—";
-    var sec = Math.max(0, Math.floor(Date.now() / 1000 - ms / 1000));
-    if (sec < 60) return "ahora";
-    if (sec < 3600) return Math.floor(sec / 60) + "m";
-    if (sec < 86400) return Math.floor(sec / 3600) + "h";
-    return Math.floor(sec / 86400) + "d";
-  }
-
-  function phaseLabel(status) {
-    var names = {
-      1: "Intelligence",
-      2: "Enum & Vuln",
-      3: "Exploitation",
-      4: "Post-Exploit",
-    };
-    return status.status_badge || names[status.phase] || status.phase_name || "—";
-  }
-
-  function renderEngagementsTable(status, run, engagements) {
-    var body = document.getElementById("panel-engagements-body");
-    var empty = document.getElementById("panel-engagements-empty");
-    var table = body ? body.closest("table") : null;
-    if (!body) return;
-    var rows = Array.isArray(engagements) ? engagements.slice() : [];
-    if (!rows.length && status && status.active) {
-      rows = [{
-        id: status.engagement_dir || "",
-        name: status.name || (run && run.name) || "",
-        objective: status.objective || (run && run.objective) || "",
-        target: status.target || (run && run.target) || "",
-        active: true,
-        phase: status.phase,
-        status: status.status_badge || "running",
-        findings_count: (status.findings_accepted || 0) + (status.findings_pending || 0),
-        progress_pct: status.progress_pct || 0,
-      }];
-    }
-    if (!rows.length) {
-      body.innerHTML = "";
-      if (table) table.hidden = true;
-      if (empty) empty.hidden = false;
-      return;
-    }
-    if (table) table.hidden = false;
-    if (empty) empty.hidden = true;
-    body.innerHTML = rows.slice(0, 10).map(function (e) {
-      var label = (e.name || e.objective || e.target || "—").trim() || "—";
-      var target = e.target || "—";
-      var isActive = !!e.active;
-      var pct = isActive
-        ? (e.progress_pct != null
-          ? Number(e.progress_pct)
-          : (status && status.active && status.engagement_dir === (e.engagement_dir || e.id)
-            ? (status.progress_pct || 0)
-            : 10))
-        : 100;
-      if (!isFinite(pct)) pct = 0;
-      pct = Math.max(0, Math.min(100, Math.round(pct)));
-      var phase = isActive
-        ? phaseLabel(Object.assign({}, status || {}, { phase: e.phase, status_badge: e.status_badge || e.status }))
-        : scanStatusName(e.status);
-      var sid = e.id || e.engagement_dir || "";
-      var href = sid
-        ? "reporting.html?scan=" + encodeURIComponent(sid)
-        : (isActive ? "engagement.html" : "active-scans.html");
-      return '<tr class="border-b border-outline-variant/10 hover:bg-surface-container-low/50 transition-colors">' +
-        '<td class="py-sm"><a class="text-primary hover:underline font-label-md" href="' + href + '">' +
-        escapeHtml(label) + "</a>" +
-        (e.findings_count != null
-          ? '<span class="block font-body-sm text-on-surface-variant mt-xs">' +
-            escapeHtml(tCount("count.finding", Number(e.findings_count), "hallazgo", "hallazgos")) + "</span>"
-          : "") +
-        "</td>" +
-        '<td class="py-sm pr-md"><div class="flex items-center gap-xs">' +
-        '<div class="w-full bg-surface-variant rounded-full h-1.5"><div class="bg-primary h-1.5 rounded-full" style="width:' + pct + '%"></div></div>' +
-        '<span class="font-mono-md text-mono-md text-on-surface-variant">' + pct + "%</span></div></td>" +
-        '<td class="py-sm"><span class="font-mono-md text-mono-md">' + escapeHtml(target) + "</span></td>" +
-        '<td class="py-sm"><span class="px-2 py-1 bg-surface-variant text-on-surface-variant rounded-md text-[10px] font-semibold tracking-wide uppercase">' +
-        escapeHtml(String(phase)) + "</span></td></tr>";
-    }).join("");
-  }
-
-  function renderCriticalFindings(findings, status, run) {
-    var list = document.getElementById("panel-critical-list");
-    var empty = document.getElementById("panel-critical-empty");
-    var allLink = document.getElementById("panel-critical-all");
-    if (!list) return;
-    var critical = (findings || []).filter(function (f) {
-      return String(f.severity || "").toLowerCase() === "critical";
-    });
-    // Defensa extra: por título+asset por si el merge no unificó fingerprints.
-    var seen = {};
-    critical = critical.filter(function (f) {
-      var k = [String(f.title || "").toLowerCase(), String(f.asset || "").toLowerCase()].join("|");
-      if (seen[k]) return false;
-      seen[k] = true;
-      return true;
-    }).slice(0, 3);
-    if (!critical.length) {
-      list.innerHTML = "";
-      if (empty) empty.hidden = false;
-      if (allLink) allLink.classList.add("hidden");
-      return;
-    }
-    if (empty) empty.hidden = true;
-    if (allLink) {
-      allLink.classList.remove("hidden");
-      var critTotal = critical.length;
-      // Contar únicos en el set completo, no solo el slice del widget.
-      var allCrit = {};
-      (findings || []).forEach(function (f) {
-        if (String(f.severity || "").toLowerCase() !== "critical") return;
-        var k = [String(f.title || "").toLowerCase(), String(f.asset || "").toLowerCase()].join("|");
-        allCrit[k] = true;
-      });
-      critTotal = Object.keys(allCrit).length;
-      allLink.textContent = tKey("dash.viewAllCritical", "Ver todos los críticos") + " (" + critTotal + ")";
-    }
-    list.innerHTML = critical.map(function (f) {
-      var sev = sevName(f.severity || "critical");
-      var scanLabel = f.engagement_dir || f.scan_id || "";
-      if (scanLabel.length > 42) scanLabel = scanLabel.slice(0, 40) + "…";
-      return '<a class="bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-sm hover:border-error/50 transition-colors cursor-pointer group block" href="' +
-        escapeHtml(findingHref(f, f.engagement_dir || f.scan_id || (status && (status.engagement_dir || status.id)))) + '">' +
-        '<div class="flex justify-between items-start mb-xs">' +
-        '<span class="px-2 py-0.5 bg-error/10 text-error rounded text-[10px] font-bold tracking-wider">' + escapeHtml(sev) + "</span>" +
-        '<span class="font-mono-md text-[10px] text-outline">' + escapeHtml(relativeTime(f.created_at)) + "</span></div>" +
-        '<h4 class="font-body-md text-body-md font-semibold text-on-surface leading-tight mb-xs group-hover:text-primary transition-colors">' +
-        escapeHtml(f.title || "Finding") + "</h4>" +
-        '<p class="font-mono-md text-mono-md text-on-surface-variant truncate ds-break">Target: ' + escapeHtml(f.asset || "—") + "</p>" +
-        (scanLabel ? '<p class="font-body-sm text-[11px] text-secondary mt-xs truncate">' + escapeHtml(scanLabel) + "</p>" : "") +
-        "</a>";
-    }).join("");
+    return ms ? DarkSpearFindings.relativeTime(ms / 1000) : "—";
   }
 
   function formatElapsed(sec) {
@@ -2056,109 +1790,234 @@
     return out;
   }
 
-  function renderEngineHealth(status) {
-    var progressBar = document.getElementById("panel-engine-progress-bar");
-    var progressLabel = document.getElementById("panel-engine-progress-label");
-    var stepsBar = document.getElementById("panel-engine-steps-bar");
-    var stepsLabel = document.getElementById("panel-engine-steps-label");
-    var sync = document.getElementById("panel-engine-sync");
-    var dot = document.getElementById("panel-engine-status-dot");
-    var phaseEl = document.getElementById("panel-engine-phase");
-    var badgeEl = document.getElementById("panel-engine-badge");
-    var elapsedEl = document.getElementById("panel-engine-elapsed");
-    var findingsEl = document.getElementById("panel-engine-findings");
-    var active = status && status.active;
-    var run = loadRun();
-    var hasRun = !!(run && run.target);
+  var SEV_ORDER = ["critical", "high", "medium", "low", "info"];
 
-    if (!active && hasRun) {
-      if (phaseEl) phaseEl.textContent = "Esperando motor…";
-      if (badgeEl) badgeEl.textContent = "—";
-      if (progressLabel) progressLabel.textContent = "—";
-      if (progressBar) progressBar.style.width = "0%";
-      if (stepsLabel) stepsLabel.textContent = "—";
-      if (stepsBar) stepsBar.style.width = "0%";
-      if (sync) sync.textContent = tKey("engine.offline", "Sin conexión al bridge");
-      if (elapsedEl) elapsedEl.textContent = "—";
-      if (findingsEl) findingsEl.textContent = "—";
-      if (dot) dot.className = "w-2 h-2 rounded-full bg-error";
-      return;
-    }
+  function fill(text, vars) {
+    return String(text).replace(/\{(\w+)\}/g, function (all, k) { return vars[k] == null ? all : vars[k]; });
+  }
 
-    if (!active) {
-      if (phaseEl) phaseEl.textContent = tKey("engine.noActive", "Sin engagement activo");
-      if (badgeEl) badgeEl.textContent = "Idle";
-      if (progressLabel) progressLabel.textContent = "0%";
-      if (progressBar) progressBar.style.width = "0%";
-      if (stepsLabel) stepsLabel.textContent = "0";
-      if (stepsBar) stepsBar.style.width = "0%";
-      if (sync) sync.textContent = "—";
-      if (elapsedEl) elapsedEl.textContent = "—";
-      if (findingsEl) findingsEl.textContent = "—";
-      if (dot) dot.className = "w-2 h-2 rounded-full bg-outline";
-      return;
-    }
+  function isUrgent(f) {
+    return isHighSeverity(f.severity);
+  }
 
-    var pct = status.progress_pct || 0;
-    var steps = status.step_count || 0;
-    var maxPhase = status.max_phase || 4;
-    var phase = status.phase || 1;
-    var stepsPct = Math.min(100, Math.round((steps / 20) * 100));
+  function worstFirst(a, b) {
+    return SEV_ORDER.indexOf(String(a.severity || "info").toLowerCase()) - SEV_ORDER.indexOf(String(b.severity || "info").toLowerCase()) ||
+      (normalizeTs(b.created_at) || 0) - (normalizeTs(a.created_at) || 0);
+  }
 
-    if (phaseEl) {
-      phaseEl.textContent = "Fase " + phase + "/" + maxPhase + " — " + (status.phase_name || "—");
-    }
-    if (badgeEl) badgeEl.textContent = status.status_badge || "Active";
-    if (progressBar) progressBar.style.width = pct + "%";
-    if (progressLabel) progressLabel.textContent = pct + "%";
-    if (stepsBar) stepsBar.style.width = stepsPct + "%";
-    if (stepsLabel) stepsLabel.textContent = String(steps) + " pasos";
-    if (sync) {
-      var act = status.current_activity || "—";
-      sync.textContent = act.length > 42 ? act.slice(0, 42) + "…" : act;
-      sync.title = status.current_activity || "";
-    }
-    if (elapsedEl) elapsedEl.textContent = formatElapsed(status.elapsed_seconds);
-    if (findingsEl) {
-      findingsEl.textContent = (status.findings_accepted || 0) + " acept. · " + (status.findings_pending || 0) + " pend.";
-    }
-    if (dot) dot.className = "w-2 h-2 rounded-full bg-tertiary-container animate-pulse";
+  /** Barra de severidades: un tramo por nivel, del más grave al más leve. */
+  function sevBarHtml(counts) {
+    var label = SEV_ORDER.filter(function (k) { return counts[k]; }).map(function (k) { return sevName(k) + ": " + counts[k]; }).join(", ");
+    return '<span class="sev-bar" role="img" aria-label="' + escapeHtml(label) + '">' + SEV_ORDER.map(function (k) {
+      return counts[k] ? '<i data-sev="' + k + '" style="flex-grow:' + counts[k] + '"></i>' : "";
+    }).join("") + "</span>";
+  }
+
+  /** Lo que la ficha y el plan necesitan de la consola. */
+  function fixContext(scanId, meta) {
+    return {
+      scanId: scanId || "", scanUrl: scanEngagementUrl(meta || {}),
+      esc: escapeHtml, sevName: sevName, statusOf: statusOf, ago: relativeTime, toMs: normalizeTs, worstFirst: worstFirst, sanctionTier: sanctionTier,
+      href: function (f) { return findingHref(f, scanId); },
+      stageName: function (stage) {
+        var hit = KILL_CHAIN_STAGES.filter(function (k) { return k.stage === stage; })[0];
+        return hit ? tKey(hit.key, stage) : stage;
+      }
+    };
   }
 
   function bootDashboard() {
-    var kpis = document.querySelectorAll("[data-kpi]");
-    if (!kpis.length) return;
+    var root = document.getElementById("dash");
+    if (!root) return;
+    var $ = function (id) { return document.getElementById(id); };
+    var days = 30, last = null, drawn = {};
 
-    function render(findings, status, engagements) {
-      var run = loadRun();
-      var list = Array.isArray(engagements) ? engagements : [];
-      var active = status && status.active ? 1 : 0;
-      var critCount = countBySeverity(findings, ["critical"]);
-      var map = {
-        engagements: list.length || active,
-        critical: critCount,
-        scans: active,
-        mttr: avgMttrLabel(findings),
+    /** Solo repinta lo que cambia: el refresco cada 5 s no debe cortar un hover ni un foco. */
+    function put(id, html) {
+      if (drawn[id] === html) return;
+      drawn[id] = html;
+      $(id).innerHTML = html;
+    }
+
+    function hero(d) {
+      var actions = [];
+      var go = function (href, icon, label, main) {
+        actions.push('<a class="ds-btn' + (main ? " main" : "") + '" href="' + href + '"><i data-lucide="' + icon + '"></i>' + escapeHtml(label) + "</a>");
       };
-      kpis.forEach(function (el) {
-        var key = el.getAttribute("data-kpi");
-        if (map[key] != null) el.textContent = String(map[key]);
+      var title, lead, state;
+      if (d.status.active) {
+        state = "live";
+        title = fill(tKey("dash.liveTitle", "Auditando {target}"), { target: d.status.name || d.status.target || "" });
+        lead = fill(tKey("dash.liveLead", "Fase {phase} de {max}. {activity}"), {
+          phase: d.status.phase || 1, max: d.status.max_phase || 4,
+          activity: d.status.current_activity || tKey("dash.liveIdle", "Esperando el siguiente paso."),
+        });
+        go("engagement.html", "activity", tKey("dash.openSession", "Abrir la sesión"), true);
+        if (d.urgent.length) go("#dash-todo-t", "triangle-alert", tKey("dash.todoTitle", "Qué arreglar primero"));
+      } else if (!d.scans.length && !d.findings.length) {
+        state = "none";
+        title = tKey("dash.noneTitle", "Todavía no has auditado nada");
+        lead = tKey("dash.noneLead", "Lanza el primer escaneo contra un objetivo que tengas permiso para probar.");
+        go("start-engagement.html", "plus", tKey("nav.newScan", "Nuevo escaneo"), true);
+        go("help-center.html", "circle-question-mark", tKey("nav.help", "Centro de ayuda"));
+      } else if (d.urgent.length) {
+        state = "urgent";
+        title = fill(d.urgent.length === 1 ? tKey("dash.urgentTitle.one", "1 hallazgo no puede esperar") : tKey("dash.urgentTitle.many", "{n} hallazgos no pueden esperar"), { n: d.urgent.length });
+        lead = fill(tKey("dash.urgentLead", "{crit} de severidad crítica y {high} alta, todavía abiertos."), { crit: d.counts.critical, high: d.counts.high });
+        go("critical-findings.html", "triangle-alert", tKey("dash.seeCritical", "Ver críticos y altos"), true);
+        go("reporting.html", "file-text", tKey("dash.seeReport", "Generar informe"));
+      } else {
+        state = "calm";
+        title = tKey("dash.calmTitle", "Nada crítico abierto");
+        lead = !d.open.length ? tKey("dash.cleanLead", "Todos los hallazgos están cerrados.")
+          : fill(d.open.length === 1 ? tKey("dash.calmLead.one", "Queda 1 hallazgo menor por cerrar.") : tKey("dash.calmLead.many", "Quedan {n} hallazgos menores por cerrar."), { n: d.open.length });
+        go("reporting.html", "file-text", tKey("dash.seeReport", "Generar informe"), true);
+        go("start-engagement.html", "plus", tKey("nav.newScan", "Nuevo escaneo"));
+      }
+      root.setAttribute("data-state", state);
+      $("dash-title").removeAttribute("data-i18n");
+      put("dash-title", escapeHtml(title));
+      put("dash-lead", escapeHtml(lead));
+      put("dash-actions", actions.join(""));
+      $("dash-steps").hidden = state !== "live";
+      if (state === "live") {
+        put("dash-steps", [1, 2, 3, 4].map(function (n) {
+          var at = n < d.status.phase ? "done" : n === d.status.phase ? "now" : "next";
+          return '<li data-at="' + at + '"' + (at === "now" ? ' aria-current="step"' : "") + "><i></i><span>" + escapeHtml(tKey("phase." + n, "Fase " + n)) + "</span></li>";
+        }).join(""));
+      }
+    }
+
+    function severity(d) {
+      $("dash-sev").hidden = !d.findings.length;
+      put("dash-sev", '<h2>' + escapeHtml(tKey("dash.sevTitle", "Abiertos por severidad")) + "</h2>" + sevBarHtml(d.counts) + "<ul>" + SEV_ORDER.map(function (k) {
+        return "<li" + (d.counts[k] ? "" : ' data-zero=""') + '><i data-sev="' + k + '"></i><span>' + escapeHtml(sevName(k)) + "</span><b>" + d.counts[k] + "</b></li>";
+      }).join("") + "</ul>");
+    }
+
+    function stats(d) {
+      var fixed = d.findings.filter(isFindingRemediated).length;
+      var assets = {};
+      d.open.forEach(function (f) { if (f.asset) assets[f.asset] = 1; });
+      var n = Object.keys(assets).length;
+      var newest = d.scans.reduce(function (m, s) { return Math.max(m, normalizeTs(s.started_at) || 0); }, 0);
+      var mttr = avgMttrLabel(d.findings);
+      var cell = function (label, value, hint, extra) {
+        return "<div><dt>" + escapeHtml(label) + "</dt><dd><b>" + escapeHtml(String(value)) + "</b><span>" + escapeHtml(hint) + "</span></dd>" + (extra || "") + "</div>";
+      };
+      put("dash-stats", "<dl>" +
+        cell(tKey("dash.statOpen", "Abiertos"), d.open.length, fill(n === 1 ? tKey("dash.statOpenHint.one", "en 1 activo") : tKey("dash.statOpenHint.many", "en {n} activos"), { n: n })) +
+        cell(tKey("dash.statFixed", "Arreglados"), fixed, fill(tKey("dash.statFixedHint", "de {n} encontrados"), { n: d.findings.length }),
+          '<span class="ds-meter" aria-hidden="true"><i style="transform:scaleX(' + (d.findings.length ? fixed / d.findings.length : 0) + ')"></i></span>') +
+        cell(tKey("dash.statScans", "Escaneos"), d.scans.length, newest ? fill(tKey("dash.statScansHint", "último {when}"), { when: relativeTime(newest) }) : "") +
+        cell(tKey("dash.statMttr", "Cierre medio"), mttr, mttr === "—" ? tKey("dash.statMttrNone", "sin cierres todavía") : tKey("dash.statMttrHint", "desde que se encuentra")) +
+        "</dl>");
+    }
+
+    function todo(d) {
+      var top = d.open.slice().sort(worstFirst).slice(0, 5);
+      put("dash-todo", top.length ? top.map(function (f) { return DarkSpearFindings.cardHtml(f, { compact: true }); }).join("")
+        : '<p class="ds-none"><i data-lucide="circle-check"></i>' + escapeHtml(tKey("dash.todoNone", "No queda nada abierto")) + "</p>");
+    }
+
+    function scans(d) {
+      put("dash-scans", d.scans.slice().sort(function (a, b) { return (b.active ? 1 : 0) - (a.active ? 1 : 0) || (b.started_at || 0) - (a.started_at || 0); }).slice(0, 4).map(function (s) {
+        var id = s.id || s.engagement_dir;
+        var own = d.disk.filter(function (f) { return (f.scan_id || f.engagement_dir) === id; });
+        return '<a href="' + (s.active ? "engagement.html" : "vulnerabilities.html?scan=" + encodeURIComponent(id)) + '"><span><b>' + escapeHtml(scanDisplayName(s)) + "</b><small>" +
+          escapeHtml(s.active ? tKey("scan.running", "En curso") : relativeTime(s.started_at)) + "</small></span>" +
+          "<span>" + (own.length ? sevBarHtml(sevCounts(own)) : '<span class="sev-bar"></span>') +
+          "<em>" + escapeHtml(tCount("count.finding", own.length || Number(s.findings_count) || 0, "hallazgo", "hallazgos")) + "</em></span></a>";
+      }).join(""));
+    }
+
+    function engine(d) {
+      var run = loadRun(), st = d.status;
+      var mode = st.active ? "on" : run && run.target ? "wait" : "idle";
+      var head = '<span class="ds-dot" data-mode="' + mode + '"></span><h2 id="dash-engine-t">' + escapeHtml(tKey("dash.engineTitle", "Motor")) + "</h2><b>" +
+        escapeHtml(mode === "on" ? tKey("dash.engineOn", "Trabajando") : mode === "wait" ? tKey("dash.engineWait", "Sin respuesta") : tKey("dash.engineIdle", "En reposo")) + "</b>";
+      var body = mode === "on"
+        ? '<span class="ds-meter"><i style="transform:scaleX(' + (st.progress_pct || 0) / 100 + ')"></i></span><p>' + (st.progress_pct || 0) + " % · " + (st.step_count || 0) + " " +
+          escapeHtml(tKey("dash.engineSteps", "Pasos").toLowerCase()) + " · " + escapeHtml(formatElapsed(st.elapsed_seconds)) + "</p>"
+        : "<p>" + escapeHtml(mode === "wait" ? tKey("dash.engineWaitLead", "Hay un escaneo lanzado, pero el motor no contesta.") : tKey("dash.engineIdleLead", "Se activa al lanzar un escaneo.")) + "</p>";
+      put("dash-engine", "<header>" + head + "</header>" + body);
+    }
+
+    /** Columnas apiladas: críticos y altos abajo, el resto encima. A 90 días se agrupa por semanas. */
+    function trend(d) {
+      var week = days > 30, step = week ? 7 : 1, n = week ? 13 : days;
+      var end = new Date();
+      end.setHours(24, 0, 0, 0);
+      var bars = [];
+      for (var i = n - 1; i >= 0; i--) {
+        var from = new Date(end), to = new Date(end);
+        from.setDate(from.getDate() - (i + 1) * step);
+        to.setDate(to.getDate() - i * step);
+        bars.push({ from: from, to: to, top: 0, rest: 0 });
+      }
+      d.findings.forEach(function (f) {
+        var ts = normalizeTs(f.created_at);
+        var bar = ts && bars.find(function (b) { return ts >= +b.from && ts < +b.to; });
+        if (bar) bar[isUrgent(f) ? "top" : "rest"]++;
       });
-      renderTrendsChart(findings);
-      renderEngagementsTable(status, run, list);
-      renderCriticalFindings(findings, status, run);
-      renderEngineHealth(status);
+      var max = Math.max.apply(null, bars.map(function (b) { return b.top + b.rest; }));
+      put("dash-trend-lead", escapeHtml(week ? tKey("dash.trendLeadWeek", "Hallazgos nuevos por semana.") : tKey("dash.trendLead", "Hallazgos nuevos por día.")));
+      if (!max) {
+        put("dash-trend", '<p class="ds-none"><i data-lucide="calendar-x"></i>' + escapeHtml(tKey("dash.trendNone", "Sin hallazgos en este periodo")) +
+          (days < 90 ? '<button type="button" class="ds-btn" data-days="90">' + escapeHtml(tKey("dash.trendShowAll", "Ver 90 días")) + "</button>" : "") + "</p>");
+        return;
+      }
+      var top = max <= 4 ? max : Math.ceil(max / 2) * 2;
+      var fmt = function (x) { return x.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" }); };
+      var when = function (b) { return week ? fmt(b.from) + " – " + fmt(new Date(+b.to - 1)) : fmt(b.from); };
+      var tTop = tKey("dash.trendTop", "Críticos y altos"), tRest = tKey("dash.trendRest", "Resto");
+      var filled = bars.filter(function (b) { return b.top + b.rest; });
+      put("dash-trend", '<div class="ds-key"><span><i data-part="top"></i>' + escapeHtml(tTop) + '</span><span><i data-part="rest"></i>' + escapeHtml(tRest) + "</span></div>" +
+        '<div class="ds-plot" aria-hidden="true"><span class="ds-axis"><i>' + top + "</i>" + (top % 2 ? "" : "<i>" + top / 2 + "</i>") + "<i>0</i></span>" +
+        '<div class="ds-bars">' + bars.map(function (b) {
+          var tip = when(b) + ". " + tTop + ": " + b.top + ". " + tRest + ": " + b.rest;
+          return '<span data-tip="' + escapeHtml(tip) + '">' + (b.rest ? '<i data-part="rest" style="height:' + b.rest / top * 100 + '%"></i>' : "") +
+            (b.top ? '<i data-part="top" style="height:' + b.top / top * 100 + '%"></i>' : "") + "</span>";
+        }).join("") + '</div><span class="ds-dates"><i>' + fmt(bars[0].from) + "</i><i>" + fmt(bars[Math.floor(n / 2)].from) + "</i><i>" + fmt(new Date(+end - 1)) + "</i></span></div>" +
+        '<table class="sr-only"><thead><tr><th>' + escapeHtml(tKey("dash.date", "Fecha")) + "</th><th>" + escapeHtml(tTop) + "</th><th>" + escapeHtml(tRest) + "</th></tr></thead><tbody>" +
+        filled.map(function (b) { return "<tr><td>" + escapeHtml(when(b)) + "</td><td>" + b.top + "</td><td>" + b.rest + "</td></tr>"; }).join("") + "</tbody></table>");
+    }
+
+    function setDays(n) {
+      days = n;
+      $("dash-period").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", Number(b.getAttribute("data-days")) === n ? "true" : "false"); });
+      if (last) trend(last);
+      if (window.lucide) lucide.createIcons();
+    }
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-days]");
+      if (b) setDays(Number(b.getAttribute("data-days")));
+    });
+
+    function render(findings, status, scanRows, disk) {
+      var kept = findings.filter(function (f) { return findingStatus(f) !== "rejected"; });
+      var open = kept.filter(isFindingOpen);
+      var d = last = { findings: kept, open: open, urgent: open.filter(isUrgent), counts: sevCounts(open), status: status || {}, scans: scanRows, disk: disk };
+      var any = !!(d.scans.length || kept.length || d.status.active);
+      hero(d);
+      severity(d);
+      $("dash-stats").hidden = $("dash-body").hidden = !any;
+      if (any) {
+        stats(d);
+        todo(d);
+        scans(d);
+        engine(d);
+        trend(d);
+      }
       if (window.lucide) lucide.createIcons();
     }
 
     function refresh() {
       Promise.all([loadFindings(), fetchStatus(), loadEngagementScans()]).then(function (res) {
-        var inbox = res[0] || [];
-        var engagements = res[2] || [];
-        var status = enrichEngineStatus(res[1] || {}, engagements);
-        return loadFindingsFromScans(engagements).then(function (disk) {
-          var live = status && status.active ? inbox : [];
-          render(mergeFindingLists(disk, live), status, engagements);
+        var scanRows = res[2] || [];
+        var status = enrichEngineStatus(res[1] || {}, scanRows);
+        return loadFindingsFromScans(scanRows).then(function (disk) {
+          render(mergeFindingLists(disk, status.active ? res[0] || [] : []), status, scanRows, disk);
         });
       });
     }
@@ -2176,56 +2035,23 @@
     }
   }
 
-  function severityBadgeHtml(sev) {
-    var s = String(sev || "info").toLowerCase();
-    if (s === "critical") {
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-error text-on-error">' + escapeHtml(sevName(s)) + "</span>";
-    }
-    if (s === "high") {
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ffe0b2] text-[#e65100]">' + escapeHtml(sevName(s)) + "</span>";
-    }
-    if (s === "medium") {
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-variant text-on-surface-variant">' + escapeHtml(sevName(s)) + "</span>";
-    }
-    if (s === "low") {
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-tertiary-container text-on-tertiary-container">' + escapeHtml(sevName(s)) + "</span>";
-    }
-    return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-container/15 text-primary">' + escapeHtml(sevName(s)) + "</span>";
-  }
-
-  function statusCellHtml(f) {
+  /** Estado de un hallazgo listo para la ficha: tono, icono y texto. */
+  function statusOf(f) {
     var st = findingStatus(f);
-    if (isFindingRemediated(f)) {
-      return '<span class="inline-flex items-center gap-1 text-tertiary"><i data-lucide="circle-check" class="icon-sm"></i> ' +
-        escapeHtml(tKey("finding.statusRemediated", "Remediado")) + "</span>";
-    }
-    if (st === "rejected") {
-      return '<span class="inline-flex items-center gap-1 text-on-surface-variant"><i data-lucide="ban" class="icon-sm"></i> ' +
-        escapeHtml(tKey("finding.statusRejected", "Rechazado")) + "</span>";
-    }
-    if (st === "edited" || st === "in_progress") {
-      return '<span class="inline-flex items-center gap-1 text-[#e65100]"><i data-lucide="clock" class="icon-sm"></i> ' +
-        escapeHtml(tKey("finding.statusInProgress", "En progreso")) + "</span>";
-    }
-    if (st === "accepted") {
-      var sevA = String(f.severity || "").toLowerCase();
-      var colorA = sevA === "critical" || sevA === "high" ? "text-error" : "text-on-surface";
-      return '<span class="inline-flex items-center gap-1 ' + colorA + '"><i data-lucide="circle-alert" class="icon-sm"></i> ' +
-        escapeHtml(tKey("finding.statusOpen", "Abierto")) + "</span>";
-    }
-    var sev = String(f.severity || "").toLowerCase();
-    var color = sev === "critical" || sev === "high" ? "text-error" : "text-on-surface-variant";
-    return '<span class="inline-flex items-center gap-1 ' + color + '"><i data-lucide="circle-alert" class="icon-sm"></i> ' +
-      escapeHtml(tKey("finding.statusPending", "Pendiente")) + "</span>";
+    if (isFindingRemediated(f)) return ["done", "circle-check", tKey("finding.statusRemediated", "Remediado")];
+    if (st === "rejected") return ["off", "ban", tKey("finding.statusRejected", "Rechazado")];
+    if (st === "edited" || st === "in_progress") return ["wait", "clock", tKey("finding.statusInProgress", "En progreso")];
+    if (st === "accepted") return ["open", "circle-dot", tKey("finding.statusOpen", "Abierto")];
+    return ["wait", "circle-dashed", tKey("finding.statusPending", "Pendiente")];
   }
 
   function bootVulnerabilities() {
     var tableWrap = document.getElementById("panel-findings-list");
     var empty = document.getElementById("panel-findings-list-empty");
-    var tbody = document.getElementById("vulns-tbody");
-    if (!tbody) return;
+    var rows = document.getElementById("vulns-rows");
+    if (!rows) return;
 
-    var state = { sev: "all", search: "", page: 1, pageSize: 8, all: [] };
+    var state = { sev: "all", search: "", page: 1, pageSize: 12, all: [] };
     var hub = null;
 
     function filtered() {
@@ -2250,10 +2076,9 @@
       document.querySelectorAll(".vuln-tab").forEach(function (btn) {
         var key = btn.getAttribute("data-sev");
         var label = key === "all" ? tKey("vulns.tabAll", "Todas") : sevName(key);
-        btn.textContent = label + " (" + (counts[key] || 0) + ")";
-        btn.classList.toggle("active", state.sev === key);
-        btn.classList.toggle("text-on-surface", state.sev === key);
-        btn.classList.toggle("text-on-surface-variant", state.sev !== key);
+        btn.innerHTML = (key === "all" ? "" : '<i data-sev="' + key + '"></i>') + escapeHtml(label) + "<b>" + (counts[key] || 0) + "</b>";
+        btn.setAttribute("aria-pressed", state.sev === key ? "true" : "false");
+        btn.disabled = key !== "all" && !counts[key];
       });
     }
 
@@ -2263,26 +2088,9 @@
       if (state.page > pages) state.page = pages;
       var start = (state.page - 1) * state.pageSize;
       var slice = list.slice(start, start + state.pageSize);
-      tbody.innerHTML = "";
-      if (!slice.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-lg px-4 text-center text-on-surface-variant italic">' + escapeHtml(tKey("vuln.noneInFilter", "Sin hallazgos en este filtro.")) + '</td></tr>';
-      } else {
-        slice.forEach(function (f) {
-          var tr = document.createElement("tr");
-          tr.className = "border-b border-outline-variant/20 hover:bg-surface-container-low/50 transition-colors";
-          var href = findingHref(f);
-          tr.innerHTML =
-            "<td class=\"py-3 px-4\">" + severityBadgeHtml(f.severity) + "</td>" +
-            "<td class=\"py-3 px-4\"><a href=\"" + escapeHtml(href) + "\" class=\"font-semibold text-primary hover:underline\">" +
-            escapeHtml(f.title || "Finding") + "</a></td>" +
-            "<td class=\"py-3 px-4 font-mono-md text-mono-md text-on-surface-variant\">" + escapeHtml(f.asset || "—") + "</td>" +
-            "<td class=\"py-3 px-4 text-on-surface-variant\">" + escapeHtml(formatFindingDate(f.created_at)) + "</td>" +
-            "<td class=\"py-3 px-4\">" + statusCellHtml(f) + "</td>" +
-            "<td class=\"py-3 px-4 text-right\"><a href=\"" + escapeHtml(href) +
-            "\" class=\"inline-flex text-secondary hover:text-primary transition-colors p-1 rounded\" aria-label=\"Ver detalle\"><i data-lucide=\"ellipsis-vertical\" class=\"icon-md\"></i></a></td>";
-          tbody.appendChild(tr);
-        });
-      }
+      rows.innerHTML = slice.length
+        ? slice.map(function (f) { return DarkSpearFindings.cardHtml(f, { status: statusOf(f) }); }).join("")
+        : '<p class="ds-none"><i data-lucide="search-x"></i>' + escapeHtml(tKey("vuln.noneInFilter", "Sin hallazgos en este filtro.")) + "</p>";
       var endN = Math.min(start + state.pageSize, list.length);
       var pageLabel = document.getElementById("vulns-page-label");
       if (pageLabel) {
@@ -2299,9 +2107,7 @@
           var b = document.createElement("button");
           b.type = "button";
           b.textContent = String(i);
-          b.className = i === state.page
-            ? "px-3 py-1 bg-primary-container text-on-primary-container rounded font-label-md text-label-md"
-            : "px-3 py-1 border border-outline-variant/50 rounded text-secondary hover:bg-surface-container-low font-label-md text-label-md";
+          if (i === state.page) b.setAttribute("aria-current", "page");
           b.setAttribute("data-page", String(i));
           b.addEventListener("click", function (ev) {
             state.page = parseInt(ev.currentTarget.getAttribute("data-page"), 10);
@@ -2314,11 +2120,12 @@
       var next = document.getElementById("vulns-next");
       if (prev) prev.disabled = state.page <= 1;
       if (next) next.disabled = state.page >= pages;
+      document.getElementById("vulns-pager").hidden = pages < 2;
       if (window.lucide) lucide.createIcons();
     }
 
     function applyFindings(items) {
-      state.all = items || [];
+      state.all = (items || []).slice().sort(worstFirst);
       state.page = 1;
       if (empty) empty.hidden = true;
       if (tableWrap) tableWrap.hidden = false;
@@ -2415,7 +2222,7 @@
       if (noneEl) noneEl.hidden = !(crit.length === 0 && measures.length > 0);
 
       root.hidden = crit.length === 0;
-      if (crit.length && window.DarkSpearFindings) DarkSpearFindings.renderList(root, crit, "all");
+      if (crit.length && window.DarkSpearFindings) DarkSpearFindings.renderList(root, crit.sort(worstFirst), "all", statusOf);
       else root.innerHTML = "";
 
       if (measuresWrap) {
@@ -2431,8 +2238,8 @@
       if (sub && meta) {
         sub.textContent =
           (scanDisplayName(meta) || meta.id || "") +
-          " · Target: " + (meta.target || "—") +
-          (meta.scope ? " · Scope: " + meta.scope : "") +
+          " · " + tKey("common.target", "Objetivo") + ": " + (meta.target || "—") +
+          (meta.scope ? " · " + tKey("common.scope", "Alcance") + ": " + meta.scope : "") +
           " · " + crit.length + " " + tKey("critical.critCount", "críticos/altos") +
           " · " + measures.length + " " + tKey("critical.measuresCount", "medidas técnicas");
       }
@@ -2466,7 +2273,7 @@
     }
     var root = document.getElementById(containerId);
     if (!root) return;
-    if (document.getElementById("vulns-tbody")) return;
+    if (document.getElementById("vulns-rows")) return;
 
     function refresh() {
       loadFindings().then(function (items) {
@@ -2908,8 +2715,8 @@
           var subEl = document.getElementById("assets-detail-subtitle");
           if (subEl) {
             subEl.textContent =
-              "Target: " + (meta.target || id) +
-              (meta.scope ? " · Scope: " + meta.scope : "") +
+              tKey("common.target", "Objetivo") + ": " + (meta.target || id) +
+              (meta.scope ? " · " + tKey("common.scope", "Alcance") + ": " + meta.scope : "") +
               " · " + (findings.length || 0) + " " + tKey("scan.findings", "hallazgos");
           }
           renderAssets(findings, meta, id, status);
@@ -3247,8 +3054,8 @@
           var subEl = document.getElementById("osint-detail-subtitle");
           if (subEl) {
             subEl.textContent =
-              "Target: " + (meta.target || id) +
-              (meta.scope ? " · Scope: " + meta.scope : "") +
+              tKey("common.target", "Objetivo") + ": " + (meta.target || id) +
+              (meta.scope ? " · " + tKey("common.scope", "Alcance") + ": " + meta.scope : "") +
               " · " + (findings.length || 0) + " " + tKey("scan.findings", "hallazgos");
           }
           renderOsint(findings, meta, id);
@@ -3812,8 +3619,8 @@
             var n = adClassifyFindings(findings);
             var count = n.domain.length + n.users.length + n.shares.length + n.posture.length + n.auth.length + n.other.length;
             subEl.textContent =
-              "Target: " + (meta.target || id) +
-              (meta.scope ? " · Scope: " + meta.scope : "") +
+              tKey("common.target", "Objetivo") + ": " + (meta.target || id) +
+              (meta.scope ? " · " + tKey("common.scope", "Alcance") + ": " + meta.scope : "") +
               " · " + count + " " + tKey("scan.findings", "hallazgos") + " AD";
           }
           activeTab = "vectors";
@@ -4487,7 +4294,7 @@
           return '<div><div class="flex justify-between items-center mb-xs font-body-sm text-body-sm">' +
             '<div class="flex items-center gap-sm"><div class="px-2 py-0.5 rounded ' + row.badge +
             ' font-label-md text-[10px] uppercase border">' + row.label + '</div>' +
-            '<span class="text-on-surface">Target: ' + row.target + "</span></div>" +
+            '<span class="text-on-surface">' + tKey("common.target", "Objetivo") + ": " + row.target + "</span></div>" +
             '<span class="font-medium">' + show + "</span></div>" +
             '<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">' +
             '<div class="' + row.color + ' h-full rounded-full transition-all" style="width:' + pct + '%"></div></div></div>';
@@ -6146,7 +5953,7 @@
         var subEl = document.getElementById("gdpr-detail-subtitle");
         if (subEl) {
           subEl.textContent = tKey("gdpr.detailLead", "Visión general del estado de cumplimiento y riesgos de sanción.") +
-            (meta && meta.target ? " · Target: " + meta.target : "");
+            (meta && meta.target ? " · " + tKey("common.target", "Objetivo") + ": " + meta.target : "");
         }
         var list = document.getElementById("gdpr-findings");
         if (list && window.DarkSpearFindings) DarkSpearFindings.renderList(list, gdpr, "all");
@@ -6225,32 +6032,20 @@
       titleFallback: "Análisis Kill Chain",
       onDetail: function (findings, meta, scanId) {
         var buckets = killChainBuckets(findings);
+        var strip = document.getElementById("killchain-strip");
         var narrative = document.getElementById("killchain-narrative");
-        if (narrative) {
-          narrative.innerHTML = buckets.map(function (b, idx) {
-            var has = b.items.length > 0;
-            var top = b.items.slice(0, 4);
-            return '<div class="relative">' +
-              '<div class="absolute -left-[25px] w-3 h-3 rounded-full mt-1.5 ' +
-              (has ? "bg-primary-container border-2 border-primary-container" : "bg-white border-2 border-outline-variant") + '"></div>' +
-              '<div class="flex justify-between items-start gap-md mb-xs">' +
-              '<h4 class="font-headline-md text-on-surface">' + (idx + 1) + ". " + escapeHtml(b.label) + "</h4>" +
-              '<span class="font-label-md text-[10px] uppercase tracking-wider px-sm py-xs rounded-full ' +
-              (has ? "bg-error-container/40 text-error" : "bg-surface-container-high text-on-surface-variant") + '">' +
-              b.items.length + " " + tKey("scan.findings", "hallazgos") + "</span></div>" +
-              (has
-                ? '<ul class="font-body-sm text-on-surface-variant space-y-xs">' +
-                  top.map(function (f) {
-                    var sev = String(f.severity || "").toUpperCase();
-                    return "<li><a class=\"hover:text-primary\" href=\"" + escapeHtml(findingHref(f)) + "\">" +
-                      '<span class="font-mono-md text-[10px] text-secondary">' + escapeHtml(sev) + "</span> " +
-                      escapeHtml(f.title || "—") + "</a></li>";
-                  }).join("") +
-                  (b.items.length > 4 ? "<li>…</li>" : "") + "</ul>"
-                : '<p class="font-body-sm text-on-surface-variant italic">' + escapeHtml(tKey("killchain.noStage", "Sin hallazgos en esta fase")) + "</p>") +
-              "</div>";
-          }).join("");
-        }
+        var hit = buckets.filter(function (b) { return b.items.length; });
+        strip.innerHTML = buckets.map(function (b, i) {
+          b.items.sort(worstFirst);
+          var worst = b.items[0] ? String(b.items[0].severity || "info").toLowerCase() : "";
+          return "<li" + (worst ? ' data-sev="' + worst + '"' : "") + "><i>" + (i + 1) + "</i><b>" + escapeHtml(b.label) + "</b><span>" +
+            (worst ? escapeHtml(tCount("count.finding", b.items.length, "hallazgo", "hallazgos")) : "—") + "</span></li>";
+        }).join("");
+        narrative.innerHTML = hit.map(function (b) {
+          return '<section><h2 class="ds-h2">' + escapeHtml(b.label) + '</h2><div class="fc-list">' + b.items.map(function (f) {
+            return DarkSpearFindings.cardHtml(f, { compact: true, status: statusOf(f) });
+          }).join("") + "</div></section>";
+        }).join("") || '<p class="ds-card ds-sub">' + escapeHtml(tKey("killchain.none", "Este análisis no tiene hallazgos que situar en la cadena.")) + "</p>";
         var obs = collectMitreObserved(findings);
         var byTactic = {};
         Object.keys(obs).forEach(function (id) {
@@ -6285,31 +6080,10 @@
               }).join("") + "</div>";
           }
         }
-        var critN = countBySeverity(findings, ["critical"]);
-        var highN = countBySeverity(findings, ["high"]);
-        var q = scanId ? ("?scan=" + encodeURIComponent(scanId)) : "";
-        var impact = document.getElementById("killchain-impact");
-        if (impact) {
-          impact.innerHTML =
-            '<h3 class="font-headline-md text-on-surface flex items-center gap-sm mb-md">' +
-            '<i data-lucide="triangle-alert" class="text-error"></i>' +
-            escapeHtml(tKey("killchain.impact", "Impacto del análisis")) + "</h3>" +
-            '<p class="font-headline-xl text-error mb-xs">' + critN + " " + escapeHtml(tKey("dash.kpi.critical", "críticos")) + "</p>" +
-            '<p class="font-body-sm text-on-surface-variant mb-md">' + highN + " high · " +
-            (findings || []).length + " " + tKey("scan.findings", "hallazgos") + "</p>" +
-            '<a class="block text-center py-sm rounded-lg bg-primary-container text-on-primary-container font-label-md mb-sm" href="critical-findings.html' + q + '">' +
-            escapeHtml(tKey("killchain.mitigate", "Mitigar amenazas")) + " (" + critN + ")</a>" +
-            '<a class="block text-center py-sm rounded-lg border border-outline-variant font-label-md" href="attack-graph.html' + q + '">' +
-            escapeHtml(tKey("killchain.viewGraph", "Ver grafo de ataque")) + "</a>";
-        }
-        var ctx = document.getElementById("killchain-context");
-        if (ctx) {
-          ctx.innerHTML =
-            '<h3 class="font-headline-md text-on-surface mb-sm">' + escapeHtml(tKey("killchain.context", "Contexto del entorno")) + "</h3>" +
-            '<p class="font-body-sm text-on-surface-variant leading-relaxed">' +
-            escapeHtml(tKey("killchain.contextBody", "Cadena reconstruida solo con hallazgos de este análisis. No es un incidente nominado ni un volumen de exfiltración estimado.")) +
-            "</p><p class=\"font-mono-md text-secondary mt-sm\">" + escapeHtml((meta && meta.target) || "—") + "</p>";
-        }
+        ["killchain-crit", "killchain-graph"].forEach(function (k) {
+          var a = document.getElementById(k);
+          a.href = a.getAttribute("href") + "?scan=" + encodeURIComponent(scanId);
+        });
         if (window.lucide) lucide.createIcons();
       },
     });
@@ -6428,55 +6202,7 @@
       ctaFallback: "Ver plan",
       ctaIcon: "list-checks",
       onDetail: function (findings, meta, scanId) {
-        var open = (findings || []).filter(isFindingOpen);
-        renderSevStatsGrid("remplan-stats", findings);
-        var kpiEl = document.getElementById("remplan-kpi");
-        if (kpiEl) {
-          var c = sevCounts(open);
-          kpiEl.innerHTML =
-            '<span data-i18n="remplan.openLabel">' + escapeHtml(tKey("remplan.openLabel", "Pendientes de remediación")) +
-            "</span>: <strong id=\"remplan-open-count\">" + open.length + "</strong>" +
-            " · " + escapeHtml(sevName("critical")) + ": <strong>" + c.critical + "</strong> · " + escapeHtml(sevName("high")) + ": <strong>" + c.high + "</strong>";
-        }
-        var planEl = document.getElementById("remplan-open-count");
-        if (planEl) planEl.textContent = String(open.length);
-        var list = document.getElementById("remplan-findings");
-        if (!list) return;
-        var order = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
-        var ranked = open.slice().sort(function (a, b) {
-          var ra = order[String(a.severity || "").toLowerCase()];
-          var rb = order[String(b.severity || "").toLowerCase()];
-          return (ra == null ? 9 : ra) - (rb == null ? 9 : rb);
-        });
-        if (!ranked.length) {
-          list.innerHTML = '<p class="font-body-md text-on-surface-variant">' +
-            escapeHtml(tKey("remplan.noneOpen", "No hay hallazgos abiertos en este análisis.")) + "</p>";
-          return;
-        }
-        var qScan = scanId ? ("?scan=" + encodeURIComponent(scanId) + "&") : "?";
-        list.innerHTML = ranked.map(function (f) {
-          var d = window.DarkSpearDossier && DarkSpearDossier.enrich ? DarkSpearDossier.enrich(f) : null;
-          var steps = d && d.steps ? d.steps : [];
-          var stepsHtml = steps.slice(0, 5).map(function (s, i) {
-            return '<li class="flex gap-sm items-start"><span class="w-6 h-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-md shrink-0">' +
-              (i + 1) + '</span><span class="font-body-md text-on-surface">' + escapeHtml(s) + "</span></li>";
-          }).join("");
-          var sp = sevPill(f.severity);
-          var href = "finding-detail.html" + qScan + "id=" + encodeURIComponent(f.id || "");
-          return '<article class="glass-panel rounded-xl p-md flex flex-col gap-sm border-l-4 border-l-tertiary">' +
-            '<div class="flex justify-between items-start gap-sm flex-wrap">' +
-            '<h3 class="font-headline-md text-on-surface">' + escapeHtml(f.title || "—") + "</h3>" +
-            '<span class="' + sp.badge + ' px-sm py-xs rounded font-label-md text-label-md">' + escapeHtml(sp.label) + "</span></div>" +
-            '<p class="font-mono-md text-secondary">' + escapeHtml(f.asset || "—") + "</p>" +
-            (d && d.engineRemediation
-              ? '<p class="font-body-sm text-on-surface-variant">' + escapeHtml(tKey("remplan.engineHint", "Indicación del motor")) +
-                ": " + escapeHtml(d.engineRemediation) + "</p>"
-              : "") +
-            (stepsHtml ? "<ol class=\"space-y-sm mt-xs\">" + stepsHtml + "</ol>" : "") +
-            '<a class="font-label-md text-primary hover:underline mt-xs" href="' + escapeHtml(href) + '">' +
-            escapeHtml(tKey("remplan.openFinding", "Ficha y plan completo")) + "</a></article>";
-        }).join("");
-        if (window.lucide) lucide.createIcons();
+        DarkSpearFix.plan(document.getElementById("remplan-tasks"), (findings || []).filter(isFindingOpen), fixContext(scanId, meta));
       },
     });
   }
@@ -6549,6 +6275,11 @@
     var id = params.get("id") || params.get("finding");
     var scanParam = params.get("scan");
     var fp = params.get("fp");
+    // La ficha ya lleva el plan: los enlaces antiguos a esta página acaban en él
+    if (page() === "remediation-detail.html" && (id || fp)) {
+      location.replace("finding-detail.html?" + params.toString() + "#fx-plan");
+      return;
+    }
 
     function showEmpty() {
       if (empty) empty.hidden = false;
@@ -6558,52 +6289,10 @@
       }
     }
 
-    function renderFinding(f, scanId) {
+    function renderFinding(f, scanId, scan) {
       if (empty) empty.hidden = true;
       if (root) root.hidden = false;
-      if (window.DarkSpearDossier && typeof DarkSpearDossier.render === "function") {
-        DarkSpearDossier.render(root, f, {
-          escapeHtml: escapeHtml,
-          relativeTime: relativeTime,
-          sevBadgeClass: sevBadgeClass,
-          scanId: scanId || scanParam || "",
-        });
-        return;
-      }
-      var sev = String(f.severity || "info");
-      var sevLabel = sev.toUpperCase();
-      root.innerHTML =
-        '<nav class="flex items-center font-body-sm text-on-surface-variant gap-xs mb-md flex-wrap">' +
-        '<a class="hover:text-primary" href="index.html">Dashboard</a><i data-lucide="chevron-right" class="icon-sm"></i>' +
-        '<a class="hover:text-primary" href="reporting.html">Reporting</a><i data-lucide="chevron-right" class="icon-sm"></i>' +
-        '<span class="text-on-surface font-semibold font-mono-md">' + escapeHtml(f.id || "—") + "</span></nav>" +
-        '<header class="glass-panel rounded-xl p-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-md mb-md">' +
-        '<div><div class="flex items-center gap-sm mb-sm flex-wrap">' +
-        '<span class="font-mono-md text-secondary">' + escapeHtml(f.id || "—") + "</span>" +
-        '<span class="px-2 py-0.5 rounded-full font-label-md text-label-md border ' + sevBadgeClass(sev) + '">' + escapeHtml(sevLabel) + "</span></div>" +
-        '<h1 class="font-headline-xl text-headline-xl text-on-surface">' + escapeHtml(f.title || "Hallazgo") + "</h1></div>" +
-        '<div class="flex gap-sm w-full md:w-auto">' +
-        '<a href="remediation-detail.html?finding=' + encodeURIComponent(f.id || "") + '" class="px-md py-sm rounded-lg bg-primary-container text-on-primary-container hover:bg-primary transition-colors font-label-md">Remediar</a>' +
-        "</div></header>" +
-        '<div class="grid grid-cols-1 lg:grid-cols-3 gap-md min-w-0">' +
-        '<div class="lg:col-span-2 space-y-md min-w-0">' +
-        '<section class="glass-panel rounded-xl p-lg min-w-0 overflow-hidden"><h2 class="font-headline-md text-on-surface flex items-center gap-xs mb-md border-b border-outline-variant/30 pb-sm">' +
-        '<i data-lucide="file-text" class="text-primary"></i> Descripción técnica</h2>' +
-        '<p class="font-body-md text-on-surface-variant leading-relaxed whitespace-pre-wrap ds-break">' + escapeHtml(f.description || "—") + "</p></section>" +
-        '<section class="glass-panel rounded-xl p-lg border-l-4 border-l-tertiary min-w-0 overflow-hidden"><h2 class="font-headline-md text-on-surface flex items-center gap-xs mb-md border-b border-outline-variant/30 pb-sm">' +
-        '<i data-lucide="wrench" class="text-tertiary"></i> Remediación</h2>' +
-        '<p class="font-body-md text-on-surface-variant leading-relaxed whitespace-pre-wrap ds-break">' + escapeHtml(f.remediation || "—") + "</p></section>" +
-        "</div>" +
-        '<div class="space-y-md min-w-0">' +
-        '<section class="glass-panel rounded-xl p-lg min-w-0 overflow-hidden"><h3 class="font-label-md text-secondary uppercase tracking-wider mb-md border-b border-outline-variant/30 pb-sm">Información</h3>' +
-        '<dl class="space-y-sm font-body-sm">' +
-        '<div><dt class="text-on-surface-variant">Asset</dt><dd class="font-mono-md text-on-surface mt-xs ds-break">' + escapeHtml(f.asset || "—") + "</dd></div>" +
-        '<div><dt class="text-on-surface-variant">Estado</dt><dd class="mt-xs">' + escapeHtml(f.status || "proposed") + "</dd></div>" +
-        '<div><dt class="text-on-surface-variant">Detectado</dt><dd class="mt-xs">' + escapeHtml(relativeTime(f.created_at)) + "</dd></div>" +
-        "</dl></section>" +
-        '<a href="critical-findings.html" class="block text-center py-sm text-primary font-label-md hover:bg-surface-container-low rounded-lg">← ' + escapeHtml(tKey("finding.back", "Volver a hallazgos")) + '</a>' +
-        "</div></div>";
-      if (window.lucide) lucide.createIcons();
+      DarkSpearFix.finding(root, f, fixContext(scanId || scanParam, scan));
     }
 
     function pickFinding(findings, id, fp) {
@@ -6629,20 +6318,14 @@
         return !!(a && b && a === b);
       });
       if (meaningful.length < 2 || !root) return;
-      var bar = document.createElement("div");
-      bar.className = "glass-panel rounded-lg p-sm font-body-sm text-on-surface-variant flex flex-wrap items-center gap-sm";
-      bar.innerHTML =
-        '<span>' + escapeHtml(tKey("finding.multiScope", "Este id aparece en varios análisis. Abre el scope correcto:")) + "</span> " +
+      var slot = root.querySelector("[data-scopes]");
+      if (!slot) return;
+      slot.className = "fx-scopes";
+      slot.innerHTML = "<span>" + escapeHtml(tKey("finding.multiScope", "También sale en otros análisis:")) + "</span>" +
         meaningful.map(function (h) {
-          var label = (h.scan && (h.scan.name || h.scan.target || h.scan.id)) || "—";
-          var href = "finding-detail.html?id=" + encodeURIComponent(id || "") +
-            "&scan=" + encodeURIComponent(h.scan.id);
-          var on = h.scan.id === scanId;
-          return '<a class="px-sm py-xs rounded-md font-label-md ' +
-            (on ? "bg-primary-container text-on-primary-container" : "border border-outline-variant hover:bg-surface-container-low") +
-            '" href="' + escapeHtml(href) + '">' + escapeHtml(label) + "</a>";
+          var href = "finding-detail.html?id=" + encodeURIComponent(h.finding.id || id || "") + "&scan=" + encodeURIComponent(h.scan.id);
+          return '<a href="' + escapeHtml(href) + '"' + (h.scan.id === scanId ? ' aria-current="true"' : "") + ">" + escapeHtml(scanDisplayName(h.scan) || h.scan.id) + "</a>";
         }).join("");
-      root.parentNode.insertBefore(bar, root);
     }
 
     function finishRender(finding, scanId, alts) {
@@ -6651,7 +6334,7 @@
         return;
       }
       try {
-        renderFinding(finding, scanId);
+        renderFinding(finding, scanId, ((alts || []).find(function (h) { return h.scan.id === scanId; }) || {}).scan);
       } catch (err) {
         if (root) {
           root.hidden = false;

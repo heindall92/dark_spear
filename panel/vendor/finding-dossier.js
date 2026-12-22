@@ -3059,21 +3059,17 @@
         en: "The engine has no class card yet for «" + title + "», so this dossier is built from probe evidence and governance language (CIA, controls, plan). It does not invent a PoC. Raw evidence: " + (desc || "the engine left no extra body.") + " Validate by hand (HTTP status, cookie, DNS record or tool output) before treating it as exploitable.",
       },
       exec: {
-        es: "Hallazgo sin plantilla de clase: «" + title + "». Dirección debe tratarlo según la severidad marcada y la evidencia de la sonda, no como un título suelto. " + (rem ? "Primera decisión: " + rem : "Asignar owner técnico para clasificar CWE/OWASP con la evidencia."),
-        en: "Finding without a class template: «" + title + "». Leadership should treat it by the marked severity and the probe evidence, not as a loose title. " + (rem ? "First decision: " + rem : "Assign a technical owner to classify CWE/OWASP from the evidence."),
+        es: "Todavía no hay una explicación propia para este tipo de fallo: guíate por la severidad y por la evidencia. " + (rem ? "Primera decisión: " + rem : "Asignar owner técnico para clasificar CWE/OWASP con la evidencia."),
+        en: "There is no dedicated write-up for this kind of flaw yet: go by the severity and the evidence. " + (rem ? "First decision: " + rem : "Assign a technical owner to classify CWE/OWASP from the evidence."),
       },
       steps: {
         es: [
           rem || "Clasificar el hallazgo (CWE/OWASP) con la evidencia de la sonda, no solo con el título.",
-          "Reproducir la evidencia (misma URL, mismos headers o el mismo registro DNS) y adjuntarla al ticket.",
           "Asignar owner y fecha SLA según la criticidad marcada.",
-          "Verificar el cierre con la misma sonda: no se da por cerrado hasta que la evidencia desaparezca.",
         ],
         en: [
           rem || "Classify the finding (CWE/OWASP) from probe evidence, not from the title alone.",
-          "Reproduce the evidence (same URL, headers or DNS record) and attach it to the ticket.",
           "Assign owner and SLA by the marked severity.",
-          "Verify closure with the same probe: it is not closed until the evidence is gone.",
         ],
       },
       refs: [{ label: "HackTricks", href: "https://hacktricks.wiki/en/index.html" }],
@@ -3594,5 +3590,5 @@
     if (global.lucide) global.lucide.createIcons();
   }
 
-  global.DarkSpearDossier = { enrich: enrich, render: render };
+  global.DarkSpearDossier = { enrich: enrich, render: render, loc: loc };
 })(window);

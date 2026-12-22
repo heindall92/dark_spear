@@ -161,55 +161,32 @@
     return "info";
   }
 
-  function sevMeta(sev) {
-    if (sev === "critical") {
-      return {
-        border: "border-error",
-        iconWrap: "bg-error-container",
-        icon: "triangle-alert",
-        iconColor: "text-error",
-        badge: "bg-error/10 text-error",
-        label: t("notif.critical", "Crítico")
-      };
-    }
-    if (sev === "high") {
-      return {
-        border: "border-tertiary",
-        iconWrap: "bg-tertiary-container/20",
-        icon: "bug",
-        iconColor: "text-tertiary",
-        badge: "bg-tertiary-container/20 text-tertiary",
-        label: t("notif.high", "Alto")
-      };
-    }
-    if (sev === "medium") {
-      return {
-        border: "border-outline",
-        iconWrap: "bg-surface-container-high",
-        icon: "shield",
-        iconColor: "text-secondary",
-        badge: "bg-surface-variant text-on-surface",
-        label: t("notif.medium", "Medio")
-      };
-    }
-    if (sev === "low") {
-      return {
-        border: "border-outline",
-        iconWrap: "bg-surface-container-high",
-        icon: "shield",
-        iconColor: "text-secondary",
-        badge: "bg-surface-variant text-on-surface",
-        label: t("notif.low", "Bajo")
-      };
-    }
-    return {
-      border: "border-primary",
-      iconWrap: "bg-primary-container/15",
-      icon: "circle-check",
-      iconColor: "text-primary",
-      badge: "bg-primary-container/15 text-primary",
-      label: t("notif.info", "Info")
-    };
+  var SEV_ICON = { critical: "octagon-alert", high: "triangle-alert", medium: "shield-alert", low: "shield-minus", info: "info" };
+  var SEV_LABEL = { critical: "Crítico", high: "Alto", medium: "Medio", low: "Bajo", info: "Info" };
+
+  function safeId(f) {
+    return escapeHtml(f.id || "");
+  }
+
+  /**
+   * Ficha de un hallazgo. La usan el inicio, vulnerabilidades, críticos y avisos.
+   * opts.compact quita la descripción; opts.unread la marca como nueva;
+   * opts.status es [tono, icono, texto].
+   */
+  function cardHtml(f, opts) {
+    opts = opts || {};
+    var sev = sevKey(f.severity);
+    var cve = String(f.cve || ((f.title || "") + " " + (f.description || "")).match(/CVE-\d{4}-\d{4,7}/i) || "").toUpperCase();
+    return '<a class="fc' + (opts.compact ? " compact" : "") + '" href="' + escapeHtml(hrefForFinding(f)) + '" data-sev="' + sev + '" data-finding-id="' + safeId(f) + '">' +
+      '<span class="fc-ico" data-sev="' + sev + '"><i data-lucide="' + SEV_ICON[sev] + '"></i></span>' +
+      '<span class="fc-main"><b>' + escapeHtml(f.title || "—") + "</b>" +
+      '<span class="fc-asset">' + escapeHtml(f.asset || t("card.noAsset", "Sin activo")) + "</span>" +
+      (!opts.compact && f.description ? '<span class="fc-text">' + escapeHtml(f.description) + "</span>" : "") + "</span>" +
+      '<span class="fc-meta"><span class="chip" data-sev="' + sev + '">' + escapeHtml(t("notif." + sev, SEV_LABEL[sev])) + "</span>" +
+      (opts.unread ? '<span class="chip" data-tone="live">' + escapeHtml(t("card.new", "Nuevo")) + "</span>" : "") +
+      (cve ? '<span class="chip">' + escapeHtml(cve) + "</span>" : "") +
+      (opts.status ? '<span class="fc-st" data-tone="' + opts.status[0] + '"><i data-lucide="' + opts.status[1] + '"></i>' + escapeHtml(opts.status[2]) + "</span>" : "") +
+      "<time>" + escapeHtml(relativeTime(f.created_at)) + "</time></span></a>";
   }
 
   function escapeHtml(s) {
@@ -221,6 +198,8 @@
   }
 
   function relativeTime(ts) {
+    if (!ts) return "";
+    ts = normalizeTs(ts) / 1000;
     if (!ts) return "";
     var sec = Math.max(0, Math.floor(Date.now() / 1000 - ts));
     var en = lang() === "en";
@@ -265,11 +244,6 @@
     return q.length ? "finding-detail.html?" + q.join("&") : "finding-detail.html";
   }
 
-  function hrefFor(sev, finding) {
-    if (finding) return hrefForFinding(finding);
-    return sev === "critical" ? "critical-findings.html" : "finding-detail.html";
-  }
-
   function unreadCount(items) {
     var read = loadRead();
     return (items || loadLocal()).filter(function (f) {
@@ -286,13 +260,11 @@
 
   function markAllRead() {
     saveRead(loadLocal().map(function (f) { return f.id; }));
-    document.querySelectorAll(".notif-item").forEach(function (el) {
-      el.classList.remove("unread");
-    });
+    document.querySelectorAll('.fc .chip[data-tone="live"]').forEach(function (el) { el.remove(); });
     updateBell();
   }
 
-  function renderList(container, items, filter) {
+  function renderList(container, items, filter, statusOf) {
     if (!container) return;
     var list = items || loadLocal();
     var sevFilter = filter || "all";
@@ -315,31 +287,10 @@
       if (window.lucide) lucide.createIcons();
       return;
     }
-    visible.forEach(function (f) {
-      var sev = sevKey(f.severity);
-      var meta = sevMeta(sev);
-      var unread = read.indexOf(f.id) === -1;
-      var a = document.createElement("a");
-      a.className = "glass-panel rounded-lg p-md flex gap-md items-start border-l-4 " +
-        meta.border + " hover:border-primary notif-item" + (unread ? " unread" : "");
-      a.href = hrefFor(sev, f);
-      a.setAttribute("data-sev", sev);
-      a.setAttribute("data-finding-id", f.id || "");
-      var body = (f.description || f.asset || "").slice(0, 220);
-      a.innerHTML =
-        '<div class="w-10 h-10 rounded-full ' + meta.iconWrap +
-        ' flex items-center justify-center shrink-0"><i data-lucide="' + meta.icon +
-        '" class="' + meta.iconColor + '"></i></div>' +
-        '<div class="flex-1 min-w-0">' +
-        '<div class="flex justify-between gap-sm">' +
-        '<h3 class="font-semibold text-on-surface">' + escapeHtml(f.title) + "</h3>" +
-        '<span class="font-mono-md text-[11px] text-on-surface-variant shrink-0">' +
-        escapeHtml(relativeTime(f.created_at)) + "</span></div>" +
-        '<p class="font-body-sm text-on-surface-variant mt-xs">' + escapeHtml(body) + "</p>" +
-        '<span class="inline-flex mt-sm px-sm py-xs rounded font-label-md text-[10px] ' +
-        meta.badge + '">' + escapeHtml(meta.label) + "</span></div>";
-      container.appendChild(a);
-    });
+    container.classList.add("fc-list");
+    container.innerHTML = visible.map(function (f) {
+      return cardHtml(f, { unread: !statusOf && read.indexOf(f.id) === -1, status: statusOf && statusOf(f) });
+    }).join("");
     if (window.lucide) lucide.createIcons();
   }
 
@@ -357,6 +308,8 @@
     push: push,
     fetchEngine: fetchEngine,
     renderList: renderList,
+    cardHtml: cardHtml,
+    relativeTime: relativeTime,
     updateBell: updateBell,
     markAllRead: markAllRead,
     fingerprint: fingerprint,

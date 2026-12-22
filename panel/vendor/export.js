@@ -720,39 +720,6 @@
     else if (kind === "evidence") exportEvidence(extra);
   }
 
-  function bindChrome() {
-    document.querySelectorAll("a").forEach(function (a) {
-      if (!a.querySelector('[data-i18n="nav.signOut"]')) return;
-      a.setAttribute("href", "index.html");
-      a.addEventListener("click", function (e) {
-        e.preventDefault();
-        try {
-          localStorage.removeItem("ds-splash");
-          sessionStorage.removeItem("ds-splash");
-        } catch (err) {}
-        toast(t("export.signedOut", "Sesión cerrada"));
-        setTimeout(function () { location.href = "index.html"; }, 400);
-      });
-    });
-
-    document.querySelectorAll('[data-i18n-aria="aria.notifications"]').forEach(function (btn) {
-      if (btn.tagName === "A") return;
-      btn.addEventListener("click", function () { location.href = "notifications.html"; });
-    });
-
-    document.querySelectorAll("header [role='link'], header .cursor-pointer").forEach(function (wrap) {
-      if (wrap.closest("a")) return;
-      if (!wrap.querySelector(".font-label-md, img")) return;
-      wrap.style.cursor = "pointer";
-      wrap.setAttribute("role", "link");
-      wrap.setAttribute("tabindex", "0");
-      wrap.addEventListener("click", function () { location.href = "profile.html"; });
-      wrap.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); location.href = "profile.html"; }
-      });
-    });
-  }
-
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-export]");
     if (!el) return;
@@ -761,7 +728,6 @@
   });
 
   document.addEventListener("DOMContentLoaded", function () {
-    bindChrome();
     applyOperatorChrome();
     var fmtBtn = document.getElementById("btn-generate-fmt");
     var fmt = document.getElementById("fmt");
@@ -786,14 +752,21 @@
     var initials = first
       ? first.split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase()
       : "DS";
-    document.querySelectorAll("header .cursor-pointer").forEach(function (wrap) {
-      if (wrap.closest("a")) return;
-      if (party.avatar) {
-        wrap.innerHTML = '<img alt="" class="w-full h-full object-cover" src="' + String(party.avatar).replace(/"/g, "") + '"/>';
-        return;
-      }
-      var label = wrap.querySelector(".font-label-md");
-      if (label) label.textContent = initials;
+    document.querySelectorAll("[data-operator-avatar]").forEach(function (el) {
+      el.textContent = initials;
+      if (!party.avatar) return;
+      var img = document.createElement("img");
+      img.alt = "";
+      img.src = party.avatar;
+      el.replaceChildren(img);
+    });
+    // Con nombre puesto manda el perfil; sin él se queda la invitación traducida
+    [["[data-operator-name]", first], ["[data-operator-role]", first && (party.role || party.org)]].forEach(function (pair) {
+      document.querySelectorAll(pair[0]).forEach(function (el) {
+        if (!first) return;
+        el.removeAttribute("data-i18n");
+        el.textContent = pair[1] || "";
+      });
     });
   }
 

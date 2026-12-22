@@ -7,8 +7,9 @@ El panel incluye software y fuentes de terceros:
 - Chart.js 4.4.7 (MIT), (c) 2024 Chart.js Contributors - panel/vendor/chart.umd.js
 - Tailwind CSS 3.4.17 (MIT), (c) Tailwind Labs, Inc. - panel/vendor/tailwind.css (compilado)
 - Pin UI (MIT), (c) Rachit Thakur - https://github.com/shadcn-labs/Pin-UI
-  Search Card, Liquid Tabs y Dynamic Drop Zone, adaptados sin
-  dependencias en panel/vendor/ui-kit.js y panel/vendor/ui-kit.css
+  Search Card, Liquid Tabs, Dynamic Drop Zone, Task Card y Calendar Card,
+  adaptados sin dependencias en panel/vendor/ui-kit.js,
+  panel/vendor/remediation.js y panel/vendor/ui-kit.css
 - Inter (SIL Open Font License 1.1), (c) The Inter Project Authors
   panel/vendor/fonts/LICENSE-Inter.txt
 - JetBrains Mono (SIL Open Font License 1.1), (c) The JetBrains Mono Project Authors
