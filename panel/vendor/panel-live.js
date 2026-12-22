@@ -1898,7 +1898,7 @@
         title = tKey("dash.noneTitle", "Todavía no has auditado nada");
         lead = tKey("dash.noneLead", "Lanza el primer escaneo contra un objetivo que tengas permiso para probar.");
         go("start-engagement.html", "plus", tKey("nav.newScan", "Nuevo escaneo"), true);
-        go("help-center.html", "circle-question-mark", tKey("nav.help", "Centro de ayuda"));
+        go("index.html?demo=1", "play", tKey("dash.demo", "Ver con datos de ejemplo"));
       } else if (d.urgent.length) {
         state = "urgent";
         title = fill(d.urgent.length === 1 ? tKey("dash.urgentTitle.one", "1 hallazgo no puede esperar") : tKey("dash.urgentTitle.many", "{n} hallazgos no pueden esperar"), { n: d.urgent.length });
@@ -4733,7 +4733,7 @@
         : "") +
       "</div></div>" +
       '<p class="font-label-md text-primary tracking-[0.2em] uppercase mb-xs">' +
-      escapeHtml(tKey("comp.coverKicker", "Informe profesional")) + "</p>" +
+      escapeHtml(window.DarkSpearDemo ? tKey("comp.coverDemo", "Demostración con datos inventados") : tKey("comp.coverKicker", "Informe profesional")) + "</p>" +
       '<h3 class="font-headline-xl text-on-surface mb-xs">' +
       escapeHtml(tKey("comp.coverH1", "Informe de Auditoría de Seguridad")) + "</h3>" +
       '<p class="font-headline-md text-on-surface-variant mb-md">' + escapeHtml(target) + "</p>" +

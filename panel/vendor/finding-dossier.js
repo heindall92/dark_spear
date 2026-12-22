@@ -3480,7 +3480,6 @@
       '<div class="flex flex-wrap gap-sm">' +
       '<a href="remediation-detail.html?finding=' + id + '" class="px-md py-sm rounded-lg bg-primary-container text-on-primary-container hover:bg-primary font-label-md flex items-center gap-xs"><i data-lucide="wrench" class="icon-sm"></i> ' + L("Remediar", "Remediate") + "</a>" +
       '<a href="attack-graph.html' + qScanOnly + '" class="px-md py-sm rounded-lg border border-outline-variant font-label-md flex items-center gap-xs"><i data-lucide="share-2" class="icon-sm"></i> ' + L("Grafo", "Graph") + "</a>" +
-      '<a href="graph-evidence.html' + qScanOnly + (qScanOnly ? "&" : "?") + "finding=" + id + '" class="px-md py-sm rounded-lg border border-outline-variant font-label-md flex items-center gap-xs"><i data-lucide="waypoints" class="icon-sm"></i> ' + L("Evidencia grafo", "Graph evidence") + "</a>" +
       "</div></div>" +
       '<nav class="flex flex-wrap gap-xs pt-sm border-t border-outline-variant/30">' +
       [["#" + sid("exec"), L("Ejecutivo", "Executive")], ["#" + sid("cvss"), L("Criticidad", "Criticality")], ["#" + sid("tech"), L("Técnico", "Technical")], ["#" + sid("mitre"), "MITRE"], ["#" + sid("gov"), L("Gobernanza", "Governance")], ["#" + sid("graph"), L("Grafo", "Graph")], ["#" + sid("plan"), L("Plan", "Plan")], ["#" + sid("metrics"), L("Métricas", "Metrics")]].map(function (a) {

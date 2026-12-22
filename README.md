@@ -16,7 +16,7 @@
   <img alt="Interfaz ES/EN" src="https://img.shields.io/badge/UI-ES%20%2F%20EN-2E8B57?style=flat"/>
   <img alt="60+ sondas" src="https://img.shields.io/badge/60%2B-SONDAS-CC8F00?style=flat"/>
   <img alt="36 técnicas MITRE ATT&CK" src="https://img.shields.io/badge/36-T%C3%89CNICAS%20MITRE%20ATT%26CK-8B1142?style=flat"/>
-  <img alt="32 pantallas de panel" src="https://img.shields.io/badge/32-PANTALLAS-1A73E8?style=flat"/>
+  <img alt="28 pantallas de panel" src="https://img.shields.io/badge/28-PANTALLAS-1A73E8?style=flat"/>
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ Tres piezas que se integran en un solo producto, no proyectos separados:
 |---|---|
 | **`backend/js/`** — el motor | `playbook.js` orquesta las 4 fases PTES y las sondas (`curl`, `nmap`, `whatweb`, `gobuster`, `hydra`, `katana`, `wapiti`, `arjun`, `dalfox`). `vuln-kb.js` es el catálogo de payloads: inyección SQL/NoSQL, XSS reflejado, open redirect, IDOR, JWT (crackeo offline HS256 y bypass `alg=none`), secretos en bundles JS, fingerprint de WAF/CDN y de proveedor cloud, SSRF hacia metadata AWS, bucket S3 público, OSINT vía Wayback Machine, más los parsers de wapiti/arjun/dalfox (scan activo, descubrimiento de parámetros y confirmación de XSS encadenados). `finding-heuristics.js` evalúa cada sonda contra su propio paso. Todo corre en el navegador y habla con `bridge.py` solo para ejecutar el binario permitido. |
 | **`backend/`** — el servidor | `bridge.py` (stdlib + `cryptography`) es el único punto de confianza: whitelist de herramientas, *scope-lock*, gate de 4 fases PTES, keystore cifrado del pool de Ollama Cloud, persistencia de hallazgos con evidencia hasheada. Arranca también el panel embebido en un hilo: un proceso, un puerto que abrir. |
-| **`panel/`** — la consola | 32 pantallas: inicio, sesión en vivo, comparación entre escaneos, aprobación de herramientas, hallazgos críticos, Attack Graph, MITRE ATT&CK (36 técnicas con detección propia, mapeadas por hallazgo real), OSINT, gobernanza (RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain) y reporting (JSON/HTML, informe integral con ficha por hallazgo). `panel/vendor/engine/js/` es una copia sincronizada de `backend/js/` vía `scripts/sync-engine-js.py`, para ejecutar el mismo motor sin bundler. |
+| **`panel/`** — la consola | 28 pantallas: inicio, sesión en vivo con aprobación de herramientas, comparación entre escaneos, hallazgos críticos, Attack Graph, MITRE ATT&CK (36 técnicas con detección propia, mapeadas por hallazgo real), OSINT, gobernanza (RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain) y reporting (JSON/HTML, informe integral con ficha por hallazgo). `panel/vendor/engine/js/` es una copia sincronizada de `backend/js/` vía `scripts/sync-engine-js.py`, para ejecutar el mismo motor sin bundler. |
 
 El historial de diseño técnico del motor (spec + plan de implementación por pieza, con revisión de código en cada paso) vive en `backend/docs/superpowers/`.
 
@@ -168,6 +168,16 @@ Para desarrollo del frontend sin tocar el motor, `AUDITOR_NO_PANEL=1 python3 bri
 cd panel && python3 server.py     # http://127.0.0.1:8080/ — no abrir como file://
 ```
 
+### Verlo sin motor (demo)
+
+Sirve la carpeta `panel/` como quieras y abre `index.html?demo=1`. También hay un botón en el inicio mientras no tengas escaneos:
+
+```bash
+python3 -m http.server 8090 -d panel    # http://127.0.0.1:8090/index.html?demo=1
+```
+
+Trae cuatro escaneos inventados de dos objetivos, suficientes para recorrer hallazgos, comparación, plan de remediación e informe. La demo dura lo que la pestaña, no se conecta al motor, no lanza escaneos y marca la portada del informe. Tus datos vuelven a su sitio al salir.
+
 ### Sincronizar el motor hacia el panel
 
 Tras editar cualquier archivo en `backend/js/`:
@@ -196,7 +206,7 @@ Los scripts reevalúan heurísticas tras cada sonda (igual que el motor en produ
 - Playbook determinista (60+ sondas, sin LLM) + agente ReAct con LLM, seleccionables por engagement
 - Reporting (JSON / HTML) e informe integral con portada de organización/auditor (Ajustes → Perfil), una ficha por hallazgo con evidencia en estilo terminal, KPIs por severidad, causa raíz y controles observados
 - Gobernanza: alineación RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain
-- Attack Graph, evidencia de grafo, MITRE ATT&CK (36 técnicas mapeadas a hallazgos reales), OSINT (DNS, WHOIS, crt.sh, Wayback Machine), activos
+- Attack Graph, MITRE ATT&CK (36 técnicas mapeadas a hallazgos reales), OSINT (DNS, WHOIS, crt.sh, Wayback Machine), activos
 - Perfil de usuario, centro de notificaciones, ajustes (tema, idioma y 7 colores de acento), Acerca de
 - Buscador de páginas y hallazgos (`Ctrl K` o `/`), ayuda en cada pantalla y versión móvil con barra inferior
 - Motor: *scope-lock*, gate de 4 fases PTES, pool de API keys con rotación, hallazgos con evidencia hasheada a disco, catálogo propio de CVSS/CWE/MITRE por tipo de hallazgo
@@ -227,7 +237,7 @@ Los ficheros se llaman `dark-spear_<objetivo>_<fecha>`. Si faltan organización,
 
 ### Trabajar en la interfaz
 
-El menú, la barra inferior y la cabecera se definen una sola vez, en `scripts/sync-shell.py`, que los escribe en las 32 páginas. No los edites a mano en el HTML.
+El menú, la barra inferior y la cabecera se definen una sola vez, en `scripts/sync-shell.py`, que los escribe en las 28 páginas. No los edites a mano en el HTML.
 
 El panel no carga nada de Internet: fuentes, Chart.js y Tailwind compilado van en `panel/vendor/`. Si añades clases de Tailwind, recompila; y pasa las pruebas antes de subir:
 
@@ -244,7 +254,7 @@ GitHub repite estas pruebas, las del informe y la comprobación de Tailwind en c
 ```
 dark_spear/
 │
-├── 🖥️  panel/                    Consola SecOps — 32 páginas HTML estáticas
+├── 🖥️  panel/                    Consola SecOps — 28 páginas HTML estáticas
 │   └── vendor/                   Assets propios
 │       ├── tokens.css              Design tokens (tema claro/oscuro)
 │       ├── tailwind.css            Utilidades compiladas (scripts/panel-css)
