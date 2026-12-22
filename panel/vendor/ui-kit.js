@@ -46,6 +46,7 @@
     "remediation-metrics.html": ["gauge", "nav.metrics", "Mide cuánto se tarda en cerrar los hallazgos y cuántos siguen abiertos. Sirve para enseñar avance al cliente.", "Measures how long findings take to close and how many stay open. Useful to show progress to the client."],
     "engagement.html": ["activity", "nav.engagement", "Sigue en directo la auditoría en curso: fase, pasos y acciones que esperan tu aprobación.", "Follow the running audit live: phase, steps and actions waiting for your approval."],
     "active-scans.html": ["radar", "nav.scans", "Los análisis en marcha y los ya terminados. Abre uno para ver sus hallazgos.", "Running and finished scans. Open one to see its findings."],
+    "compare.html": ["git-compare", "nav.compare", "Enfrenta dos escaneos del mismo objetivo. «Ya no aparece» significa que el segundo no lo vio, no que esté demostrado que se arregló.", "Puts two scans of the same target side by side. “Gone” means the second one did not see it, not that the fix is proven."],
     "vulnerabilities.html": ["bug", "nav.vulns", "Todos los hallazgos de un análisis, con filtro por severidad y exportación a CSV.", "Every finding in a scan, with a severity filter and CSV export."],
     "critical-findings.html": ["triangle-alert", "nav.critical", "Solo lo crítico y lo alto: lo que hay que decidir primero.", "Only critical and high: what needs a decision first."],
     "reporting.html": ["chart-column", "nav.reporting", "Elige un análisis y genera su informe. Desde aquí llegas al integral, al ejecutivo y a la vista previa.", "Pick a scan and build its report. From here you reach the comprehensive, executive and preview versions."],
@@ -579,8 +580,9 @@
     if (!body) return;
     var states = { done: "scan.done", completed: "scan.done", running: "scan.running", stopped: "scan.stopped", failed: "scan.failed", error: "scan.failed" };
     var heads = [].map.call(body.closest("table").querySelectorAll("th"), function (th) { return th.textContent; });
+    function target(tr) { return tr.cells[0].textContent.replace(/\s+/g, " ").trim(); }
     function dress() {
-      [].forEach.call(body.rows, function (tr) {
+      [].forEach.call(body.rows, function (tr, at) {
         if (tr.hasAttribute("data-dressed") || tr.cells.length < 5) return;
         tr.setAttribute("data-dressed", "");
         [].forEach.call(tr.cells, function (td, i) { td.setAttribute("data-label", heads[i]); });
@@ -594,6 +596,12 @@
           var a = make('<a class="ds-btn small">' + icon("bug") + "<span>" + esc(DarkSpear.t("scan.openFindings")) + "</span></a>");
           a.href = "vulnerabilities.html?scan=" + encodeURIComponent(own.getAttribute("data-delete-scan"));
           box.prepend(a);
+          // las filas van de más nueva a más vieja: solo se compara si debajo hay otra del mismo objetivo
+          if ([].slice.call(body.rows, at + 1).some(function (r) { return target(r) === target(tr); })) {
+            var c = make('<a class="ds-btn small">' + icon("git-compare") + "<span>" + esc(DarkSpear.t("scan.compare")) + "</span></a>");
+            c.href = "compare.html?scan=" + encodeURIComponent(own.getAttribute("data-delete-scan"));
+            a.after(c);
+          }
         }
       });
       drawIcons();

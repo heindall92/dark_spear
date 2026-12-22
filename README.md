@@ -9,13 +9,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/heindall92/dark_spear/actions/workflows/panel.yml"><img alt="Pruebas del panel" src="https://github.com/heindall92/dark_spear/actions/workflows/panel.yml/badge.svg?branch=main"/></a>
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/LICENSE-MIT-4169A1?style=flat"/></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white"/>
   <img alt="Security Tool Warning" src="https://img.shields.io/badge/WARNING-SECURITY%20TOOL-B22222?style=flat"/>
   <img alt="Interfaz ES/EN" src="https://img.shields.io/badge/UI-ES%20%2F%20EN-2E8B57?style=flat"/>
   <img alt="60+ sondas" src="https://img.shields.io/badge/60%2B-SONDAS-CC8F00?style=flat"/>
   <img alt="36 técnicas MITRE ATT&CK" src="https://img.shields.io/badge/36-T%C3%89CNICAS%20MITRE%20ATT%26CK-8B1142?style=flat"/>
-  <img alt="31 pantallas de panel" src="https://img.shields.io/badge/31-PANTALLAS-1A73E8?style=flat"/>
+  <img alt="32 pantallas de panel" src="https://img.shields.io/badge/32-PANTALLAS-1A73E8?style=flat"/>
 </p>
 
 <p align="center">
@@ -68,7 +69,7 @@ Tres piezas que se integran en un solo producto, no proyectos separados:
 |---|---|
 | **`backend/js/`** — el motor | `playbook.js` orquesta las 4 fases PTES y las sondas (`curl`, `nmap`, `whatweb`, `gobuster`, `hydra`, `katana`, `wapiti`, `arjun`, `dalfox`). `vuln-kb.js` es el catálogo de payloads: inyección SQL/NoSQL, XSS reflejado, open redirect, IDOR, JWT (crackeo offline HS256 y bypass `alg=none`), secretos en bundles JS, fingerprint de WAF/CDN y de proveedor cloud, SSRF hacia metadata AWS, bucket S3 público, OSINT vía Wayback Machine, más los parsers de wapiti/arjun/dalfox (scan activo, descubrimiento de parámetros y confirmación de XSS encadenados). `finding-heuristics.js` evalúa cada sonda contra su propio paso. Todo corre en el navegador y habla con `bridge.py` solo para ejecutar el binario permitido. |
 | **`backend/`** — el servidor | `bridge.py` (stdlib + `cryptography`) es el único punto de confianza: whitelist de herramientas, *scope-lock*, gate de 4 fases PTES, keystore cifrado del pool de Ollama Cloud, persistencia de hallazgos con evidencia hasheada. Arranca también el panel embebido en un hilo: un proceso, un puerto que abrir. |
-| **`panel/`** — la consola | 31 pantallas: inicio, sesión en vivo, aprobación de herramientas, hallazgos críticos, Attack Graph, MITRE ATT&CK (36 técnicas con detección propia, mapeadas por hallazgo real), OSINT, gobernanza (RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain) y reporting (JSON/HTML, informe integral con ficha por hallazgo). `panel/vendor/engine/js/` es una copia sincronizada de `backend/js/` vía `scripts/sync-engine-js.py`, para ejecutar el mismo motor sin bundler. |
+| **`panel/`** — la consola | 32 pantallas: inicio, sesión en vivo, comparación entre escaneos, aprobación de herramientas, hallazgos críticos, Attack Graph, MITRE ATT&CK (36 técnicas con detección propia, mapeadas por hallazgo real), OSINT, gobernanza (RGPD, matriz de madurez/riesgo, plan de remediación, Kill Chain) y reporting (JSON/HTML, informe integral con ficha por hallazgo). `panel/vendor/engine/js/` es una copia sincronizada de `backend/js/` vía `scripts/sync-engine-js.py`, para ejecutar el mismo motor sin bundler. |
 
 El historial de diseño técnico del motor (spec + plan de implementación por pieza, con revisión de código en cada paso) vive en `backend/docs/superpowers/`.
 
@@ -216,9 +217,17 @@ Los ficheros se llaman `dark-spear_<objetivo>_<fecha>`. Si faltan organización,
 
 <img src="docs/assets/panel-antes-despues.webp" alt="Antes y después: inicio en escritorio y en el móvil, y el PDF generado con la consola en oscuro"/>
 
+### Comparar dos escaneos
+
+**Comparar escaneos** enfrenta dos ejecuciones del mismo objetivo y separa lo nuevo, lo que sigue y lo que ya no aparece. Desde el segundo escaneo, el informe incluye ese resumen al final del apartado 02.
+
+- Un hallazgo se reconoce por su huella; si no coincide, por título y activo. Que cambie la versión del servicio no lo convierte en nuevo; otro puerto u otra IP, sí.
+- «Ya no aparece» significa que el último escaneo no lo vio, no que el arreglo esté demostrado. Si uno de los dos se cortó, cambió el alcance o solo uno usó IA, la pantalla lo avisa.
+- Las demás pantallas enseñan el último escaneo terminado de cada objetivo.
+
 ### Trabajar en la interfaz
 
-El menú, la barra inferior y la cabecera se definen una sola vez, en `scripts/sync-shell.py`, que los escribe en las 31 páginas. No los edites a mano en el HTML.
+El menú, la barra inferior y la cabecera se definen una sola vez, en `scripts/sync-shell.py`, que los escribe en las 32 páginas. No los edites a mano en el HTML.
 
 El panel no carga nada de Internet: fuentes, Chart.js y Tailwind compilado van en `panel/vendor/`. Si añades clases de Tailwind, recompila; y pasa las pruebas antes de subir:
 
@@ -228,12 +237,14 @@ cd ../.. && python3 scripts/sync-shell.py    # solo si cambias el menú o la cab
 node scripts/test-panel-ui.mjs               # la parte de navegador necesita Playwright y Chrome
 ```
 
+GitHub repite estas pruebas, las del informe y la comprobación de Tailwind en cada PR y en cada cambio de `main` (`.github/workflows/panel.yml`). El motor no entra ahí: sus pruebas se lanzan a mano.
+
 ## <img src="docs/assets/icons/folder-tree.svg" width="20" height="20" valign="middle"/> Estructura
 
 ```
 dark_spear/
 │
-├── 🖥️  panel/                    Consola SecOps — 31 páginas HTML estáticas
+├── 🖥️  panel/                    Consola SecOps — 32 páginas HTML estáticas
 │   └── vendor/                   Assets propios
 │       ├── tokens.css              Design tokens (tema claro/oscuro)
 │       ├── tailwind.css            Utilidades compiladas (scripts/panel-css)

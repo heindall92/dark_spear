@@ -1,0 +1,63 @@
+# Panel, interfaz e informe. El motor no se prueba aquí.
+name: Panel
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: panel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interfaz:
+    name: Interfaz
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Playwright (usa el Chrome del runner)
+        run: npm install --no-save --no-package-lock playwright-core@1.63.0
+      - run: node scripts/test-panel-ui.mjs
+
+  informe:
+    name: Informe y lectura de resultados
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Las pruebas buscan «chromium»; en el runner está Chrome
+        run: sudo ln -sf "$(command -v google-chrome)" /usr/local/bin/chromium
+      - name: Pruebas
+        run: |
+          fallos=0
+          for t in party-report comprehensive-report-wiring genexys-report-layout report-status-class osint-panel-wiring ad-collection dnsrecon-wpscan nikto-parse; do
+            echo "::group::$t"
+            node "scripts/test-$t.mjs" || { echo "::error::falla test-$t.mjs"; fallos=1; }
+            echo "::endgroup::"
+          done
+          exit $fallos
+
+  css:
+    name: Tailwind al día
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - working-directory: scripts/panel-css
+        run: npm ci && npm run build
+      - name: El CSS compilado coincide con las páginas
+        run: git diff --exit-code -- panel/vendor/tailwind.css || { echo "::error::Recompila - cd scripts/panel-css && npm run build"; exit 1; }
