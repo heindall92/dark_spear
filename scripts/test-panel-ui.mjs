@@ -129,6 +129,7 @@ const RUN_FINDINGS = {
 };
 const TYPES = { js: "text/javascript", css: "text/css", png: "image/png", html: "text/html; charset=utf-8", woff2: "font/woff2", mp4: "video/mp4", svg: "image/svg+xml" };
 let scenario = "";
+let site = ""; // copia pública de la demo, servida en /dark_spear/ como en GitHub Pages
 const server = http.createServer((q, r) => {
   const p = new URL(q.url, "http://x").pathname.replace(/^\/bridge/, "");
   const json = (o) => { r.writeHead(200, { "content-type": "application/json" }); r.end(JSON.stringify(o)); };
@@ -144,8 +145,9 @@ const server = http.createServer((q, r) => {
   }
   if (p === "/engagements/list") return json({ engagements: [{ id: "eng-1", engagement_dir: "eng-1", name: "Lab", target: "https://lab.test", scope: "web", status: "done", findings_count: FINDINGS.length, active: false, created_at: now - 7200 }] });
   if (p === "/engagements/findings" || p === "/findings/list") return json({ findings: scenario === "late" ? FINDINGS.map((f) => ({ ...f, created_at: now - 40 * 86400 })) : FINDINGS });
-  const f = join(panel, p === "/" ? "index.html" : p);
-  if (!f.startsWith(panel) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  const open = p.startsWith("/dark_spear/"), dir = open ? site : panel, rel = open ? p.slice("/dark_spear".length) : p;
+  const f = join(dir, rel === "/" ? "index.html" : rel);
+  if (!f.startsWith(dir) || !existsSync(f) || statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { "content-type": TYPES[f.split(".").pop()] || "text/plain" });
   r.end(readFileSync(f));
 });
@@ -427,6 +429,25 @@ try {
     check(!s.errors.length, `demo ${lang}: sin errores de JavaScript ` + [...new Set(s.errors)].slice(0, 2));
     await s.ctx.close();
   }));
+  {
+    site = join(tmp, "site");
+    const built = spawnSync("python3", [join(root, "scripts/build-demo.py"), site], { encoding: "utf8" });
+    check(built.status === 0, "la demo pública se genera " + built.stdout.trim() + built.stderr.trim());
+    check(!["server.py", "vendor/engine", "vendor/engine-panel.js"].some((f) => existsSync(join(site, f))), "la demo pública no lleva motor ni servidor");
+    const s = await open({ w: 390, h: 844, touch: true });
+    const calls = [], lost = [];
+    s.page.on("request", (r) => { const u = new URL(r.url()); if (r.method() === "POST" || !/(\/|\.\w+)$/.test(u.pathname)) calls.push(r.url()); });
+    s.page.on("response", (r) => { if (r.status() === 404) lost.push(r.url()); });
+    await s.go("dark_spear/", 900);
+    check(/no pueden esperar/.test(await s.page.locator("#dash-title").innerText()), "demo pública: la raíz se abre con datos, sin ?demo=1");
+    check(/github\.com/.test(await s.page.locator(".ds-demo").getAttribute("href")), "demo pública: la marca lleva al código, no a salir");
+    await s.go("dark_spear/index.html?demo=0", 700);
+    check(await s.page.locator(".ds-demo").count() === 1, "demo pública: no se puede salir a un panel sin motor");
+    for (const p of pages) await s.go("dark_spear/" + p, 150);
+    check(!calls.length && !lost.length && !s.external.length, "demo pública: ni motor, ni Internet, ni ficheros que falten " + calls.concat(lost, s.external).slice(0, 3));
+    check(!s.errors.length, "demo pública: sin errores de JavaScript " + [...new Set(s.errors)].slice(0, 2));
+    await s.ctx.close();
+  }
   {
     scenario = "empty";
     const s = await open();
