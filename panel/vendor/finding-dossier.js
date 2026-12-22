@@ -3324,8 +3324,8 @@
     function node(x, fill, stroke, line1, line2, c1, c2) {
       return (
         '<rect x="' + x + '" y="36" width="140" height="56" rx="8" fill="' + fill + '" stroke="' + stroke + '"/>' +
-        '<text x="' + (x + 70) + '" y="58" text-anchor="middle" font-size="11" font-family="Public Sans, sans-serif" fill="' + (c1 || "#181c1f") + '">' + line1 + "</text>" +
-        '<text x="' + (x + 70) + '" y="76" text-anchor="middle" font-size="10" font-family="Public Sans, sans-serif" fill="' + (c2 || "#404752") + '">' + line2 + "</text>"
+        '<text x="' + (x + 70) + '" y="58" text-anchor="middle" font-size="11" font-family="Inter, sans-serif" fill="' + (c1 || "#181c1f") + '">' + line1 + "</text>" +
+        '<text x="' + (x + 70) + '" y="76" text-anchor="middle" font-size="10" font-family="Inter, sans-serif" fill="' + (c2 || "#404752") + '">' + line2 + "</text>"
       );
     }
     function arrow(x1, x2) {

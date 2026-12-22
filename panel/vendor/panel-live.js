@@ -253,7 +253,7 @@
     function fmtDay(ts) {
       var d = new Date(ts);
       try {
-        return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        return d.toLocaleDateString(uiLocale(), { month: "short", day: "numeric" });
       } catch (e) {
         return d.getMonth() + 1 + "/" + d.getDate();
       }
@@ -302,6 +302,53 @@
     return fallback;
   }
 
+  function uiLocale() {
+    return window.DarkSpear && DarkSpear.lang && DarkSpear.lang() === "en" ? "en-GB" : "es-ES";
+  }
+  function fmtDateTime(v) {
+    return window.DarkSpear && DarkSpear.formatDate ? DarkSpear.formatDate(v) : new Date(v).toLocaleString();
+  }
+  function fmtDate(v) {
+    return window.DarkSpear && DarkSpear.formatDate ? DarkSpear.formatDate(v, true) : new Date(v).toLocaleDateString();
+  }
+  /** "1 crítico" / "2 críticos": claves key.one y key.many. */
+  function tCount(key, n, one, many) {
+    return n + " " + (n === 1 ? tKey(key + ".one", one) : tKey(key + ".many", many));
+  }
+  /** El tramo del Art. 83 llega redactado en español desde la ficha. */
+  function sanctionTier(art) {
+    var s = String(art || "");
+    if (uiLocale().indexOf("en") !== 0) return s;
+    return s.replace("(habitualmente)", "(usually)")
+      .replace("(medidas) / 83.5 si hay secuestro de cuentas con datos personales", "(measures) / 83.5 if accounts holding personal data are hijacked")
+      .replace("(y 83.5 si el bypass alcanza datos personales)", "(and 83.5 if the bypass reaches personal data)")
+      .replace("(y 83.5 si se accede a datos personales)", "(and 83.5 if personal data is accessed)")
+      .replace("según datos alcanzables", "depending on the data within reach")
+      .replace("y, si hay datos personales, Art. 83.5", "and, if personal data is involved, Art. 83.5")
+      .replace("informativo", "informational");
+  }
+  function scanStatusName(st) {
+    var k = String(st || "done").toLowerCase();
+    if (k === "done" || k === "completed" || k === "finished") return tKey("scan.done", "completado");
+    if (k === "stopped" || k === "cancelled") return tKey("scan.stopped", "detenido");
+    return k === "error" || k === "failed" ? tKey("scan.failed", "con error") : st;
+  }
+  function sevName(k) {
+    var map = { critical: ["exec.sevCritical", "Crítico"], high: ["exec.sevHigh", "Alto"], medium: ["exec.sevMedium", "Medio"], low: ["exec.sevLow", "Bajo"], info: ["exec.sevInfo", "Informativo"] };
+    var m = map[String(k || "info").toLowerCase()] || map.info;
+    return tKey(m[0], m[1]);
+  }
+  /** El motor guarda el nivel de impacto en español ("Alto", "Medio"…). */
+  function impactLevel(v) {
+    var map = { alto: ["exec.sevHigh", "Alto"], medio: ["exec.sevMedium", "Medio"], bajo: ["exec.sevLow", "Bajo"] };
+    var m = map[String(v || "").trim().toLowerCase()];
+    return m ? tKey(m[0], m[1]) : (v || "—");
+  }
+  /** Los títulos traducidos ya llevan "00."; quien pinta su propio número lo quita. */
+  function bareTitle(key, fallback) {
+    return tKey(key, fallback).replace(/^\d+[a-z]?\.\s*/, "");
+  }
+
   function findingStatus(f) {
     return String((f && f.status) || "proposed").toLowerCase();
   }
@@ -337,7 +384,7 @@
     if (!ts) return "—";
     var ms = ts < 1e12 ? ts * 1000 : ts;
     try {
-      return new Date(ms).toLocaleString();
+      return fmtDateTime(ms);
     } catch (e) {
       return "—";
     }
@@ -573,7 +620,7 @@
           ? '<span class="bg-primary-container/15 text-primary font-label-md text-label-md px-sm py-xs rounded shrink-0">' +
             tKey("scan.running", "En curso") + "</span>"
           : '<span class="bg-surface-container-high text-on-surface-variant font-label-md text-label-md px-sm py-xs rounded shrink-0">' +
-            escapeHtml(s.status || tKey("scan.done", "completado")) + "</span>";
+            escapeHtml(scanStatusName(s.status)) + "</span>";
         var hint = (s.findings_count != null ? s.findings_count : 0) + " " + tKey("scan.findings", "hallazgos");
         var title = scanDisplayName(s);
         var sub = (s.name || s.objective)
@@ -648,7 +695,8 @@
         var titleEl = cfg.titleId ? document.getElementById(cfg.titleId) : null;
         var subEl = cfg.subtitleId ? document.getElementById(cfg.subtitleId) : null;
         if (titleEl) {
-          titleEl.textContent = cfg.pageTitle || tKey("scan.open", "Análisis");
+          var listTitle = document.querySelector("#" + cfg.listViewId + " h2");
+          titleEl.textContent = cfg.pageTitle || (listTitle && listTitle.textContent) || tKey("scan.open", "Análisis");
         }
         if (subEl) {
           var scanName = scanDisplayName(meta) || id;
@@ -689,7 +737,7 @@
     var c = sevCounts(findings || []);
     el.innerHTML = ["critical", "high", "medium", "low", "info"].map(function (k) {
       return '<div class="glass-panel rounded-lg p-md text-center"><p class="font-label-md text-on-surface-variant uppercase">' +
-        k + '</p><p class="font-headline-xl">' + c[k] + "</p></div>";
+        escapeHtml(sevName(k)) + '</p><p class="font-headline-xl">' + c[k] + "</p></div>";
     }).join("");
   }
 
@@ -1054,7 +1102,7 @@
           '<p class="font-body-md text-on-surface-variant">' +
           escapeHtml(tKey("chapter.totalFindings", "Total")) + ": <strong>" + (findings || []).length + "</strong> · " +
           escapeHtml(tKey("chapter.openFindings", "Abiertos")) + ": <strong>" + open + "</strong> · " +
-          "Critical: <strong>" + c.critical + "</strong> · High: <strong>" + c.high + "</strong></p>";
+          escapeHtml(sevName("critical")) + ": <strong>" + c.critical + "</strong> · " + escapeHtml(sevName("high")) + ": <strong>" + c.high + "</strong></p>";
       }
     }
     var list = document.getElementById(listId);
@@ -1400,7 +1448,9 @@
               },
               pointLabels: {
                 color: labelC,
-                font: { family: "Public Sans", size: 11, weight: "600" },
+                font: { family: "Inter", size: window.innerWidth < 640 ? 10 : 11, weight: "600" },
+                // en el móvil, una palabra por línea para que quepan
+                callback: function (l) { return window.innerWidth < 640 ? String(l).split(" ") : l; },
               },
             },
           },
@@ -1534,7 +1584,7 @@
         });
         if (!shown.length) {
           column.innerHTML = "<p class=\"font-body-sm text-on-surface-variant italic p-xs\">" +
-            (observedOnly ? "Ninguna observada en este escaneo" : "Sin técnicas") + "</p>";
+            (observedOnly ? tKey("mitre.noneObserved", "Ninguna observada en este escaneo") : tKey("mitre.none", "Sin técnicas")) + "</p>";
         }
         matrix.appendChild(column);
       });
@@ -1545,9 +1595,9 @@
         if (state.scanId === "program" || state.view === "cobertura") {
           countEl.textContent = "Cobertura del programa";
         } else if (state.view === "inteligencia") {
-          countEl.textContent = "Capacidad + hallazgos del escaneo";
+          countEl.textContent = tKey("mitre.capPlus", "Capacidad + hallazgos del escaneo");
         } else {
-          countEl.textContent = n + " técnica" + (n === 1 ? "" : "s") + " en este escaneo";
+          countEl.textContent = tKey("mitre.countInScan", "En este escaneo: {n}").replace("{n}", tCount("count.tech", n, "técnica", "técnicas"));
         }
       }
       var legendHint = document.getElementById("mitre-legend-hint");
@@ -1555,9 +1605,9 @@
         if (state.scanId === "program" || state.view === "cobertura") {
           legendHint.textContent = "Colores = lo que Dark Spear puede cubrir.";
         } else if (state.view === "inteligencia") {
-          legendHint.textContent = "Mezcla capacidad del producto y hallazgos de este escaneo.";
+          legendHint.textContent = tKey("mitre.hintAll", "Mezcla capacidad del producto y hallazgos de este escaneo.");
         } else {
-          legendHint.textContent = "Colores = técnicas encontradas en este escaneo.";
+          legendHint.textContent = tKey("mitre.hintObserved", "Colores = técnicas encontradas en este escaneo.");
         }
       }
     }
@@ -1566,7 +1616,7 @@
       if (!ts) return "—";
       var ms = ts < 1e12 ? ts * 1000 : ts;
       try {
-        return new Date(ms).toLocaleString();
+        return fmtDateTime(ms);
       } catch (e) {
         return "—";
       }
@@ -1589,12 +1639,12 @@
       cardsEl.hidden = false;
       list.forEach(function (s) {
         var badge = s.active
-          ? '<span class="bg-primary-container/15 text-primary font-label-md text-label-md px-sm py-xs rounded shrink-0">En curso</span>'
+          ? '<span class="bg-primary-container/15 text-primary font-label-md text-label-md px-sm py-xs rounded shrink-0">' + escapeHtml(tKey("scan.running", "En curso")) + '</span>'
           : '<span class="bg-surface-container-high text-on-surface-variant font-label-md text-label-md px-sm py-xs rounded shrink-0">' +
-            escapeHtml(s.status || "completado") + "</span>";
+            escapeHtml(scanStatusName(s.status)) + "</span>";
         var techHint = typeof s.techniques_observed === "number"
-          ? s.techniques_observed + " técnicas MITRE"
-          : (s.findings_count || 0) + " hallazgos";
+          ? tCount("count.tech", s.techniques_observed, "técnica", "técnicas") + " MITRE"
+          : tCount("count.finding", s.findings_count || 0, "hallazgo", "hallazgos");
         var title = scanDisplayName(s);
         var sub = (s.name || s.objective)
           ? "Target: " + (s.target || "—") + " · Scope: " + (s.scope || "—")
@@ -1655,7 +1705,7 @@
             } else if (findings.length) {
               state.scans = [{
                 id: "inbox",
-                target: (loadRun() && loadRun().target) || "Sesión actual",
+                target: (loadRun() && loadRun().target) || tKey("scan.currentSession", "Sesión actual"),
                 scope: (loadRun() && loadRun().scope) || "—",
                 started_at: Date.now() / 1000,
                 status: "local",
@@ -1709,8 +1759,8 @@
         if (subEl) {
           subEl.textContent =
             (meta.scope ? "Scope: " + meta.scope + " · " : "") +
-            (findings.length || 0) + " hallazgos · " +
-            Object.keys(state.observed).length + " técnicas MITRE";
+            tCount("count.finding", findings.length || 0, "hallazgo", "hallazgos") + " · " +
+            tCount("count.tech", Object.keys(state.observed).length, "técnica", "técnicas") + " MITRE";
         }
         renderMatrix();
       }
@@ -1718,7 +1768,7 @@
       if (id === "inbox") {
         loadFindings().then(function (findings) {
           state.observed = collectObserved(findings);
-          applyMeta({ target: "Sesión actual", scope: "" }, findings);
+          applyMeta({ target: tKey("scan.currentSession", "Sesión actual"), scope: "" }, findings);
         });
         return;
       }
@@ -1857,7 +1907,7 @@
       pct = Math.max(0, Math.min(100, Math.round(pct)));
       var phase = isActive
         ? phaseLabel(Object.assign({}, status || {}, { phase: e.phase, status_badge: e.status_badge || e.status }))
-        : (e.status || "completed");
+        : scanStatusName(e.status);
       var sid = e.id || e.engagement_dir || "";
       var href = sid
         ? "reporting.html?scan=" + encodeURIComponent(sid)
@@ -1867,7 +1917,7 @@
         escapeHtml(label) + "</a>" +
         (e.findings_count != null
           ? '<span class="block font-body-sm text-on-surface-variant mt-xs">' +
-            Number(e.findings_count) + " hallazgos</span>"
+            escapeHtml(tCount("count.finding", Number(e.findings_count), "hallazgo", "hallazgos")) + "</span>"
           : "") +
         "</td>" +
         '<td class="py-sm pr-md"><div class="flex items-center gap-xs">' +
@@ -1916,7 +1966,7 @@
       allLink.textContent = tKey("dash.viewAllCritical", "Ver todos los críticos") + " (" + critTotal + ")";
     }
     list.innerHTML = critical.map(function (f) {
-      var sev = String(f.severity || "critical").toUpperCase();
+      var sev = sevName(f.severity || "critical");
       var scanLabel = f.engagement_dir || f.scan_id || "";
       if (scanLabel.length > 42) scanLabel = scanLabel.slice(0, 40) + "…";
       return '<a class="bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-sm hover:border-error/50 transition-colors cursor-pointer group block" href="' +
@@ -2028,7 +2078,7 @@
       if (progressBar) progressBar.style.width = "0%";
       if (stepsLabel) stepsLabel.textContent = "—";
       if (stepsBar) stepsBar.style.width = "0%";
-      if (sync) sync.textContent = "Sin conexión al bridge";
+      if (sync) sync.textContent = tKey("engine.offline", "Sin conexión al bridge");
       if (elapsedEl) elapsedEl.textContent = "—";
       if (findingsEl) findingsEl.textContent = "—";
       if (dot) dot.className = "w-2 h-2 rounded-full bg-error";
@@ -2036,7 +2086,7 @@
     }
 
     if (!active) {
-      if (phaseEl) phaseEl.textContent = "Sin engagement activo";
+      if (phaseEl) phaseEl.textContent = tKey("engine.noActive", "Sin engagement activo");
       if (badgeEl) badgeEl.textContent = "Idle";
       if (progressLabel) progressLabel.textContent = "0%";
       if (progressBar) progressBar.style.width = "0%";
@@ -2120,7 +2170,7 @@
     var ms = normalizeTs(ts);
     if (!ms) return "—";
     try {
-      return new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+      return fmtDate(ms);
     } catch (e) {
       return "—";
     }
@@ -2129,18 +2179,18 @@
   function severityBadgeHtml(sev) {
     var s = String(sev || "info").toLowerCase();
     if (s === "critical") {
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-error text-on-error">Critical</span>';
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-error text-on-error">' + escapeHtml(sevName(s)) + "</span>";
     }
     if (s === "high") {
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ffe0b2] text-[#e65100]">High</span>';
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ffe0b2] text-[#e65100]">' + escapeHtml(sevName(s)) + "</span>";
     }
     if (s === "medium") {
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-variant text-on-surface-variant">Medium</span>';
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-variant text-on-surface-variant">' + escapeHtml(sevName(s)) + "</span>";
     }
     if (s === "low") {
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-tertiary-container text-on-tertiary-container">Low</span>';
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-tertiary-container text-on-tertiary-container">' + escapeHtml(sevName(s)) + "</span>";
     }
-    return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-container/15 text-primary">Info</span>';
+    return '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-container/15 text-primary">' + escapeHtml(sevName(s)) + "</span>";
   }
 
   function statusCellHtml(f) {
@@ -2199,9 +2249,7 @@
       });
       document.querySelectorAll(".vuln-tab").forEach(function (btn) {
         var key = btn.getAttribute("data-sev");
-        var label = key === "all" ? "All"
-          : key === "info" ? "Info"
-          : key.charAt(0).toUpperCase() + key.slice(1);
+        var label = key === "all" ? tKey("vulns.tabAll", "Todas") : sevName(key);
         btn.textContent = label + " (" + (counts[key] || 0) + ")";
         btn.classList.toggle("active", state.sev === key);
         btn.classList.toggle("text-on-surface", state.sev === key);
@@ -2217,7 +2265,7 @@
       var slice = list.slice(start, start + state.pageSize);
       tbody.innerHTML = "";
       if (!slice.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-lg px-4 text-center text-on-surface-variant italic">Sin hallazgos en este filtro.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="py-lg px-4 text-center text-on-surface-variant italic">' + escapeHtml(tKey("vuln.noneInFilter", "Sin hallazgos en este filtro.")) + '</td></tr>';
       } else {
         slice.forEach(function (f) {
           var tr = document.createElement("tr");
@@ -2239,8 +2287,8 @@
       var pageLabel = document.getElementById("vulns-page-label");
       if (pageLabel) {
         pageLabel.textContent = list.length
-          ? "Showing " + (list.length ? start + 1 : 0) + " to " + endN + " of " + list.length + " entries"
-          : "Showing 0 entries";
+          ? tKey("vulns.pageShowing", "Mostrando {from}–{to} de {total}").replace("{from}", list.length ? start + 1 : 0).replace("{to}", endN).replace("{total}", list.length)
+          : tKey("vulns.pageNone", "Nada que mostrar");
       }
       var nums = document.getElementById("vulns-page-nums");
       if (nums) {
@@ -2885,7 +2933,7 @@
       var c = sevCounts(findings || []);
       if (stats) {
         stats.innerHTML = ["critical", "high", "medium", "low", "info"].map(function (k) {
-          return "<div class=\"glass-panel rounded-lg p-md text-center\"><p class=\"font-label-md text-on-surface-variant uppercase\">" + k +
+          return "<div class=\"glass-panel rounded-lg p-md text-center\"><p class=\"font-label-md text-on-surface-variant uppercase\">" + escapeHtml(sevName(k)) +
             "</p><p class=\"font-headline-xl\">" + c[k] + "</p></div>";
         }).join("");
       }
@@ -3874,12 +3922,12 @@
   function sevPill(sev) {
     var s = String(sev || "info").toLowerCase();
     if (s === "critical" || s === "high") {
-      return { border: "border-error", badge: "bg-error-container text-error", label: s === "critical" ? "Crítico" : "Alto" };
+      return { border: "border-error", badge: "bg-error-container text-error", label: s === "critical" ? tKey("exec.sevCritical", "Crítico") : tKey("exec.sevHigh", "Alto") };
     }
     if (s === "medium") {
-      return { border: "border-[#eab308]", badge: "bg-[#fef08a] text-[#854d0e]", label: "Medio" };
+      return { border: "border-[#eab308]", badge: "bg-[#fef08a] text-[#854d0e]", label: tKey("exec.sevMedium", "Medio") };
     }
-    return { border: "border-outline-variant", badge: "bg-surface-variant text-on-surface-variant", label: s === "low" ? "Bajo" : "Info" };
+    return { border: "border-outline-variant", badge: "bg-surface-variant text-on-surface-variant", label: s === "low" ? tKey("exec.sevLow", "Bajo") : tKey("exec.sevInfo", "Informativo") };
   }
 
   function bootAttackGraph() {
@@ -3931,8 +3979,9 @@
       if (target && assets.indexOf(target) < 0) assets.unshift(target);
       if (!assets.length && target) assets = [target];
 
+      var edgeX = window.innerWidth < 640 ? 19 : 12; // que el rótulo no se corte en el móvil
       var nodes = [
-        { id: "internet", label: "Internet Externo", kind: "internet", x: 12, y: 22, icon: "globe" },
+        { id: "internet", label: "Internet Externo", kind: "internet", x: edgeX, y: 22, icon: "globe" },
         { id: "target", label: target || "Target", kind: "server", x: 42, y: 42, icon: "server", badge: "", critical: false },
       ];
       var findingsByNode = { target: byAsset[target] || findings || [] };
@@ -3967,7 +4016,7 @@
           x: 68 + (i % 2) * 8,
           y: 28 + i * 18,
           icon: isCrit ? "database" : "laptop",
-          badge: isCrit ? "Activo crítico" : (top ? (top.title || "").slice(0, 18) : ""),
+          badge: isCrit ? tKey("graph.critAsset", "Activo crítico") : (top ? (top.title || "").slice(0, 18) : ""),
           critical: isCrit,
         });
         edges.push({ from: "target", to: id, critical: isCrit });
@@ -3981,7 +4030,7 @@
           x: 72,
           y: 36,
           icon: "database",
-          badge: "Activo crítico",
+          badge: tKey("graph.critAsset", "Activo crítico"),
           critical: true,
         });
         findingsByNode.impact = findingsByNode.target.filter(function (f) {
@@ -3997,9 +4046,9 @@
       if (clientFindings.length) {
         nodes.push({
           id: "client",
-          label: "Cliente / sesión",
+          label: tKey("graph.client", "Cliente / sesión"),
           kind: "client",
-          x: 12,
+          x: edgeX,
           y: 62,
           icon: "laptop",
           badge: "",
@@ -4032,7 +4081,7 @@
           x: 70,
           y: 58,
           icon: "network",
-          badge: adCrit ? "AD crítico" : "AD",
+          badge: adCrit ? tKey("graph.adCrit", "AD crítico") : "AD",
           critical: adCrit,
         });
         findingsByNode["ad-domain"] = adFindings;
@@ -4095,7 +4144,7 @@
       }
       if (vulns) {
         if (!list.length) {
-          vulns.innerHTML = '<li class="font-body-sm text-on-surface-variant italic">Sin hallazgos en este nodo.</li>';
+          vulns.innerHTML = '<li class="font-body-sm text-on-surface-variant italic">' + escapeHtml(tKey("graph.noneInNode", "Sin hallazgos en este nodo.")) + '</li>';
         } else {
           vulns.innerHTML = list.slice(0, 5).map(function (f) {
             var meta = sevPill(f.severity);
@@ -4166,7 +4215,7 @@
       graphModel = buildModel(findings, st);
       var critRoutes = graphModel.edges.filter(function (e) { return e.critical; }).length;
       var label = document.getElementById("graph-routes-label");
-      if (label) label.textContent = "Rutas activas: " + critRoutes + " crítica" + (critRoutes === 1 ? "" : "s");
+      if (label) label.textContent = tKey("graph.activeRoutes", "Rutas críticas activas: {n}").replace("{n}", critRoutes);
       drawEdges();
       drawNodes();
       if (!graphModel.nodes.some(function (n) { return n.id === selectedId; })) selectedId = "target";
@@ -4416,10 +4465,10 @@
       var sevBox = document.getElementById("metrics-sla-severity");
       if (sevBox) {
         var rows = [
-          { key: "critical", label: "Critical", target: "48h", color: "bg-error", badge: "bg-error/10 text-error border-error/20" },
-          { key: "high", label: "High", target: "7d", color: "bg-[#B93815]", badge: "bg-[#B93815]/10 text-[#B93815] border-[#B93815]/20" },
-          { key: "medium", label: "Medium", target: "30d", color: "bg-[#B26B00]", badge: "bg-[#B26B00]/10 text-[#B26B00] border-[#B26B00]/20" },
-          { key: "low", label: "Low", target: "90d", color: "bg-primary", badge: "bg-primary/10 text-primary border-primary/20" },
+          { key: "critical", label: sevName("critical"), target: "48h", color: "bg-error", badge: "bg-error/10 text-error border-error/20" },
+          { key: "high", label: sevName("high"), target: "7d", color: "bg-[#B93815]", badge: "bg-[#B93815]/10 text-[#B93815] border-[#B93815]/20" },
+          { key: "medium", label: sevName("medium"), target: "30d", color: "bg-[#B26B00]", badge: "bg-[#B26B00]/10 text-[#B26B00] border-[#B26B00]/20" },
+          { key: "low", label: sevName("low"), target: "90d", color: "bg-primary", badge: "bg-primary/10 text-primary border-primary/20" },
         ];
         sevBox.innerHTML = rows.map(function (row) {
           var subset = closed.filter(function (f) {
@@ -4499,10 +4548,10 @@
       var agingBars = document.getElementById("metrics-aging-bars");
       if (agingBars) {
         var buckets = [
-          { label: "0-30 Days", min: 0, max: 30, color: "bg-primary", n: 0 },
-          { label: "31-60 Days", min: 31, max: 60, color: "bg-[#B26B00]", n: 0 },
-          { label: "61-90 Days", min: 61, max: 90, color: "bg-[#B93815]", n: 0 },
-          { label: "90+ Days", min: 91, max: 1e9, color: "bg-error", n: 0 },
+          { label: "0-30 " + tKey("metrics.days", "días"), min: 0, max: 30, color: "bg-primary", n: 0 },
+          { label: "31-60 " + tKey("metrics.days", "días"), min: 31, max: 60, color: "bg-[#B26B00]", n: 0 },
+          { label: "61-90 " + tKey("metrics.days", "días"), min: 61, max: 90, color: "bg-[#B93815]", n: 0 },
+          { label: "90+ " + tKey("metrics.days", "días"), min: 91, max: 1e9, color: "bg-error", n: 0 },
         ];
         open.forEach(function (f) {
           var age = findingAgeDays(f);
@@ -4727,12 +4776,12 @@
     var d = worst && window.DarkSpearDossier && DarkSpearDossier.enrich ? DarkSpearDossier.enrich(worst) : null;
     var patterns = patternLabels(findings);
     var p1 = tKey("comp.conclP1",
-      "Sobre {target} el análisis no describe un inventario de tickets: describe una postura. Hay {n} hallazgos ({c} críticos, {h} altos, {m} medios). El índice de madurez de este engagement es {score}/100 ({level}). Eso no es una nota escolar: es cuánto control real hay delante de un atacante que ya está en Internet.")
+      "Sobre {target} el análisis no describe un inventario de tickets: describe una postura. Hay {n} ({c}, {h}, {m}). El índice de madurez de este engagement es {score}/100 ({level}). Eso no es una nota escolar: es cuánto control real hay delante de un atacante que ya está en Internet.")
       .replace("{target}", target)
-      .replace("{n}", String((findings || []).length))
-      .replace("{c}", String(c.critical))
-      .replace("{h}", String(c.high))
-      .replace("{m}", String(c.medium))
+      .replace("{n}", tCount("count.finding", (findings || []).length, "hallazgo", "hallazgos"))
+      .replace("{c}", tCount("count.critical", c.critical, "crítico", "críticos"))
+      .replace("{h}", tCount("count.high", c.high, "alto", "altos"))
+      .replace("{m}", tCount("count.medium", c.medium, "medio", "medios"))
       .replace("{score}", String(m.score))
       .replace("{level}", m.level || "—");
     var p2;
@@ -4748,9 +4797,9 @@
     }
     var p3 = patterns.length
       ? tKey("comp.conclP3",
-        "No son huecos aislados. El patrón que más se repite es «{pat}» ({n} hallazgos). Cerrar un título y dejar el patrón vivo es repetir el informe en 30 días.")
+        "No son huecos aislados. El patrón que más se repite es «{pat}» ({n}). Cerrar un título y dejar el patrón vivo es repetir el informe en 30 días.")
         .replace("{pat}", patterns[0].label)
-        .replace("{n}", String(patterns[0].n))
+        .replace("{n}", tCount("count.finding", patterns[0].n, "hallazgo", "hallazgos"))
       : tKey("comp.conclP3none", "No hay un único patrón dominante: cada hallazgo se cierra por su propia ficha.");
     var critIds = reportSortedFindings((findings || []).filter(isFindingOpen)).filter(function (f) {
       return String(f.severity || "").toLowerCase() === "critical";
@@ -4798,26 +4847,45 @@
     return "—";
   }
 
-  function htmlCoverPage(findings, meta, scanId) {
+  /** Aviso solo en pantalla: qué falta para que el informe pueda salir hacia el cliente. */
+  function htmlMissingData() {
+    var party = reportParty();
+    var miss = [];
+    if (!party.org) miss.push([tKey("comp.dtClient", "Cliente / organización"), "settings.html"]);
+    if (!party.classification) miss.push([tKey("comp.coverClass", "Clasificación"), "settings.html"]);
+    if (!party.operator) miss.push([tKey("comp.dtAuditor", "Auditor"), "profile.html"]);
+    if (!miss.length) return "";
+    return '<div class="rpt-missing rpt-print-hide" role="note"><i data-lucide="circle-alert" class="icon-md"></i><p>' +
+      escapeHtml(tKey("report.missing", "Antes de entregarlo, completa:")) + " " +
+      miss.map(function (x) { return '<a href="' + x[1] + '">' + escapeHtml(x[0]) + "</a>"; }).join(", ") +
+      ".</p></div>";
+  }
+
+  function htmlCoverPage(findings, meta, scanId, opts) {
     var c = sevCounts(findings || []);
     var party = reportParty();
     var target = (meta && meta.target) || "—";
     var ref = "DS-" + String(scanId || target).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
     var findingsLine = String((findings || []).length) + " (" +
-      c.critical + " " + tKey("exec.sevCritical", "críticos") + " · " +
-      c.high + " " + tKey("exec.sevHigh", "altos") + " · " +
-      c.medium + " " + tKey("exec.sevMedium", "medios") + ")";
+      tCount("count.critical", c.critical, "crítico", "críticos") + " · " +
+      tCount("count.high", c.high, "alto", "altos") + " · " +
+      tCount("count.medium", c.medium, "medio", "medios") + ")";
     var metaStrip = escapeHtml(tKey("comp.coverRef", "Referencia")) + ": " + escapeHtml(ref) +
-      "  ·  " + escapeHtml(new Date().toLocaleDateString()) +
+      "  ·  " + escapeHtml(fmtDate(Date.now())) +
       "  ·  " + escapeHtml(tKey("comp.coverFindings", "Hallazgos")) + ": " + escapeHtml(findingsLine);
     return '<div class="flex justify-between items-start gap-md mb-lg">' +
       '<div class="flex items-center gap-sm"><img src="vendor/logo.png" alt="" class="w-10 h-10"/>' +
       '<div><p class="font-headline-md text-primary font-bold">Dark Spear</p>' +
-      '<p class="font-body-sm text-on-surface-variant">' + escapeHtml(party.org || "—") + "</p>" +
+      (party.org ? '<p class="font-body-sm text-on-surface-variant">' + escapeHtml(party.org) + "</p>" : "") +
       (party.orgEmail ? '<p class="font-mono-md text-[11px] text-on-surface-variant">' + escapeHtml(party.orgEmail) + "</p>" : "") +
       "</div></div>" +
-      '<span class="px-sm py-[2px] bg-secondary-container/50 text-on-secondary-container rounded-sm font-mono-md text-[11px] border border-secondary-container">' +
-      escapeHtml(classificationLabel(party.classification)) + "</span></div>" +
+      '<div class="flex flex-col items-end gap-sm">' +
+      (opts && opts.clientLogo ? htmlClientLogo(party) : "") +
+      (party.classification
+        ? '<span class="px-sm py-[2px] bg-secondary-container/50 text-on-secondary-container rounded-sm font-mono-md text-[11px] border border-secondary-container">' +
+          escapeHtml(classificationLabel(party.classification)) + "</span>"
+        : "") +
+      "</div></div>" +
       '<p class="font-label-md text-primary tracking-[0.2em] uppercase mb-xs">' +
       escapeHtml(tKey("comp.coverKicker", "Informe profesional")) + "</p>" +
       '<h3 class="font-headline-xl text-on-surface mb-xs">' +
@@ -4828,6 +4896,12 @@
       '<p class="font-body-sm text-on-surface-variant mt-md border-t border-outline-variant/30 pt-sm">' +
       escapeHtml(tKey("comp.coverFooter", "Confidencial — no publicar fuera del ámbito autorizado.")) +
       "</p>";
+  }
+
+  /** Sin organización es un hueco que solo se ve en pantalla: nunca llega al cliente. */
+  function htmlClientLogo(party) {
+    return '<div id="client-logo" class="rpt-client-logo' + (party.org ? "" : " rpt-print-hide") + '">' +
+      escapeHtml(party.org || tKey("preview.clientLogo", "[Logo cliente]")) + "</div>";
   }
 
   function htmlDocHistory(meta, party) {
@@ -4856,7 +4930,7 @@
       "</th></tr></thead><tbody>" +
       "<tr><td class=\"p-sm\">" + escapeHtml(party.role || "—") + "</td><td class=\"p-sm\">" +
       escapeHtml(party.operator || "—") + "</td><td class=\"p-sm\">" +
-      escapeHtml(new Date().toLocaleDateString()) + "</td><td class=\"p-sm text-on-surface-variant\">___________</td></tr>" +
+      escapeHtml(fmtDate(Date.now())) + "</td><td class=\"p-sm text-on-surface-variant\">___________</td></tr>" +
       "<tr><td class=\"p-sm\">" + escapeHtml(tKey("comp.sigClient", "Recibido por (cliente)")) +
       "</td><td class=\"p-sm\">" + escapeHtml(party.org || "—") + "</td><td class=\"p-sm\">—</td><td class=\"p-sm text-on-surface-variant\">___________</td></tr>" +
       "</tbody></table>";
@@ -4950,7 +5024,7 @@
       [tKey("comp.dtTarget", "Target"), (meta && meta.target) || "—"],
       [tKey("comp.dtScope", "Scope"), (meta && meta.scope) || "—"],
       [tKey("comp.dtStarted", "Inicio del engagement"), formatEngagementStarted(meta && meta.started_at)],
-      [tKey("comp.dtGenerated", "Documento generado"), new Date().toLocaleString()],
+      [tKey("comp.dtGenerated", "Documento generado"), fmtDateTime(Date.now())],
       [tKey("comp.dtPhase", "Fase alcanzada"), meta && meta.phase != null ? String(meta.phase) : "—"],
       [tKey("comp.dtTotal", "Hallazgos totales"), String((findings || []).length)],
       [tKey("comp.coverClass", "Clasificación"), classificationLabel(party.classification)],
@@ -5035,13 +5109,14 @@
     var kpis = [["critical", tKey("exec.sevCritical", "Crítico"), c.critical],
        ["high", tKey("exec.sevHigh", "Alto"), c.high],
        ["medium", tKey("exec.sevMedium", "Medio"), c.medium],
-       ["low", tKey("exec.sevLow", "Bajo"), c.low + c.info]];
+       ["low", tKey("exec.sevLow", "Bajo"), c.low],
+       ["info", tKey("exec.sevInfo", "Informativo"), c.info]];
     var p1 = tKey("exec.plainP1",
-      "Se auditó {target} como caja negra: lo que un atacante ve desde Internet, sin cuenta previa. El resultado no es una lista de parches: es si alguien de fuera puede entrar, suplantar el dominio o llevarse una identidad. En este engagement hay {n} hallazgos. {c} son críticos (compromiso inmediato) y {h} altos.")
+      "Se auditó {target} como caja negra: lo que un atacante ve desde Internet, sin cuenta previa. El resultado no es una lista de parches: es si alguien de fuera puede entrar, suplantar el dominio o llevarse una identidad. En este engagement hay {n}: {c} (compromiso inmediato) y {h}.")
       .replace("{target}", target)
-      .replace("{n}", String((findings || []).length))
-      .replace("{c}", String(c.critical))
-      .replace("{h}", String(c.high));
+      .replace("{n}", tCount("count.finding", (findings || []).length, "hallazgo", "hallazgos"))
+      .replace("{c}", tCount("count.critical", c.critical, "crítico", "críticos"))
+      .replace("{h}", tCount("count.high", c.high, "alto", "altos"));
     var p2;
     if (d && worst) {
       p2 = tKey("exec.plainP2",
@@ -5067,7 +5142,7 @@
       .replace("{focus}", worst ? (worst.id + " · " + worst.title) : tKey("exec.hygiene", "la higiene residual"))
       .replace("{score}", String(mat.score))
       .replace("{level}", mat.level || "—");
-    return '<div class="grid grid-cols-2 md:grid-cols-4 gap-sm mb-md">' +
+    return '<div class="grid grid-cols-2 md:grid-cols-5 gap-sm mb-md rpt-exec-kpis">' +
       kpis.map(function (row) {
         var tone = row[0] === "critical" ? "bg-error-container/30 text-error"
           : row[0] === "high" ? "bg-[#FFEFE5]/50 text-[#C25400]"
@@ -5082,30 +5157,6 @@
       "<p>" + escapeHtml(p2) + "</p>" +
       "<p>" + escapeHtml(p3) + "</p>" +
       "<p>" + escapeHtml(p4) + "</p></div>";
-  }
-
-  function htmlSevSummaryTable(findings) {
-    var c = sevCounts(findings || []);
-    var rows = [
-      ["critical", tKey("exec.sevCritical", "Crítico"), tKey("comp.sevCritHint", "Riesgo inmediato de compromiso o pérdida de datos."), c.critical, "bg-error"],
-      ["high", tKey("exec.sevHigh", "Alto"), tKey("comp.sevHighHint", "Riesgo significativo para las operaciones."), c.high, "bg-[#f97316]"],
-      ["medium", tKey("exec.sevMedium", "Medio"), tKey("comp.sevMedHint", "Explotable bajo condiciones específicas."), c.medium, "bg-[#eab308]"],
-      ["low", tKey("exec.sevLow", "Bajo"), tKey("comp.sevLowHint", "Desviaciones de higiene o buenas prácticas."), c.low + c.info, "bg-tertiary-container"],
-    ];
-    return '<div class="border border-outline-variant rounded-lg overflow-hidden"><table class="w-full text-left border-collapse">' +
-      '<thead class="bg-surface-container-low font-label-md text-secondary"><tr>' +
-      "<th class=\"py-sm px-md border-b border-outline-variant\">" + escapeHtml(tKey("comp.colSev", "Severidad")) + "</th>" +
-      "<th class=\"py-sm px-md border-b border-outline-variant\">" + escapeHtml(tKey("comp.colDesc", "Descripción")) + "</th>" +
-      "<th class=\"py-sm px-md border-b border-outline-variant text-right\">" + escapeHtml(tKey("comp.colCount", "N.º")) + "</th>" +
-      "</tr></thead><tbody class=\"font-body-md\">" +
-      rows.map(function (r) {
-        return "<tr><td class=\"py-sm px-md border-b border-outline-variant\"><span class=\"inline-flex items-center gap-sm\">" +
-          '<span class="w-3 h-3 rounded-full ' + r[4] + '"></span>' + escapeHtml(r[1]) +
-          "</span></td><td class=\"py-sm px-md border-b border-outline-variant text-on-surface-variant\">" +
-          escapeHtml(r[2]) + "</td><td class=\"py-sm px-md border-b border-outline-variant text-right font-semibold\">" +
-          r[3] + "</td></tr>";
-      }).join("") +
-      "</tbody></table></div>";
   }
 
   function htmlFindingArticles(findings, scanId, limit) {
@@ -5168,10 +5219,10 @@
     var bits = [];
     if (d && d.gov && d.gov.business) {
       bits.push(tKey("comp.cardImpact", "Operativo {o} · reputacional {r} · legal {l} · € {e}.")
-        .replace("{o}", d.gov.business.operational || "—")
-        .replace("{r}", d.gov.business.reputational || "—")
-        .replace("{l}", d.gov.business.legal || "—")
-        .replace("{e}", d.gov.business.economic || "—"));
+        .replace("{o}", impactLevel(d.gov.business.operational))
+        .replace("{r}", impactLevel(d.gov.business.reputational))
+        .replace("{l}", impactLevel(d.gov.business.legal))
+        .replace("{e}", impactLevel(d.gov.business.economic)));
     }
     var obl = d && d.gov ? dossierText(d.gov.obligation) : "";
     var aepd = d && d.gov ? dossierText(d.gov.aepd) : "";
@@ -5455,7 +5506,7 @@
     var plan30 = gov ? dossierText(gov.plan30) : "";
     var plan60 = gov ? dossierText(gov.plan60) : "";
     var plan90 = gov ? dossierText(gov.plan90) : "";
-    var sanctionArt = gov && gov.sanction ? (gov.sanction.art || "") : "";
+    var sanctionArt = gov && gov.sanction ? sanctionTier(gov.sanction.art) : "";
     var sanctionTxt = gov ? dossierText(gov.sanction) : "";
     var legalBase = gov ? dossierText(gov.legalBase) : "";
     var href = findingHref(f, scanId);
@@ -5584,7 +5635,7 @@
       net: tKey("maturity.whyNet", "Red y perímetro: TLS, cabeceras, SPF/DMARC, puertos. Un dominio sin DMARC o sin CSP baja este eje aunque el resto esté sano."),
       data: tKey("maturity.whyData", "Datos: secretos en código, SQL, backups, buckets listables. Un crítico aquí es el que más duele en RGPD."),
       ir: tKey("maturity.whyIr", "Respuesta a incidentes: RCE, inclusión de ficheros, uploads. Si el atacante ejecuta código, el IR no tiene margen."),
-      aware: tKey("maturity.whyAware", "Concienciación y higiene de despliegue: DVWA, debug, display_errors. Señala entornos que no deberían ser públicos."),
+      aware: tKey("maturity.whyAware", "Concienciación y higiene de despliegue: aplicaciones de prueba, debug, display_errors. Señala entornos que no deberían ser públicos."),
       assets: tKey("maturity.whyAssets", "Inventario: directory listing, robots, document root. Superficie que el equipo no tenía mapeada."),
     };
     return map[key] || "";
@@ -5595,14 +5646,14 @@
     var domains = maturityDomainsFromFindings(findings);
     var c = sevCounts(findings || []);
     var weakest = domains.slice().sort(function (a, b) { return a.actual - b.actual; }).slice(0, 2);
-    var why = tKey("maturity.whyScore", "El índice {score}/100 ({level}) no es una nota de consultora: resta por hallazgos abiertos. En este análisis hay {c} críticos, {h} altos, {m} medios, {l} bajos y {i} infos. Cada crítico tira fuerte; un info apenas mueve. Por eso un único SQLi en login puede dejar IAM en 1.0 aunque el resto del radar se vea «verde».")
+    var why = tKey("maturity.whyScore", "El índice {score}/100 ({level}) no es una nota de consultora: resta por hallazgos abiertos. En este análisis hay {c}, {h}, {m}, {l} y {i}. Cada crítico tira fuerte; un info apenas mueve. Por eso un único SQLi en login puede dejar IAM en 1.0 aunque el resto del radar se vea «verde».")
       .replace("{score}", String(m.score))
       .replace("{level}", m.level)
-      .replace("{c}", String(c.critical))
-      .replace("{h}", String(c.high))
-      .replace("{m}", String(c.medium))
-      .replace("{l}", String(c.low))
-      .replace("{i}", String(c.info));
+      .replace("{c}", tCount("count.critical", c.critical, "crítico", "críticos"))
+      .replace("{h}", tCount("count.high", c.high, "alto", "altos"))
+      .replace("{m}", tCount("count.medium", c.medium, "medio", "medios"))
+      .replace("{l}", tCount("count.low", c.low, "bajo", "bajos"))
+      .replace("{i}", tCount("count.info", c.info, "informativo", "informativos"));
     var how = weakest.length
       ? tKey("maturity.howUp", "Para subir de nivel cierra primero los dominios más bajos ({domains}). El objetivo 4.0 en un eje significa: no quedan críticos ni altos abiertos en ese control. Relanza el análisis después; si el radar no se mueve, el hallazgo sigue abierto o no está clasificado en ese dominio.")
           .replace("{domains}", weakest.map(function (d) { return d.label + " " + d.actual.toFixed(1); }).join(", "))
@@ -5682,7 +5733,7 @@
       }).join("") + "</tbody></table>";
     return '<h3 class="font-headline-md text-on-surface mb-sm flex items-center gap-sm">' +
       '<i data-lucide="gauge" class="text-primary"></i>' +
-      escapeHtml(tKey("maturity.detailTitle", "Índice de Madurez de Seguridad")) + "</h3>" +
+      escapeHtml(tKey("preview.sec08e", "08e. Índice de madurez")) + "</h3>" +
       '<p class="font-body-sm text-on-surface-variant mb-md leading-relaxed">' +
       escapeHtml(tKey("comp.maturityExplain", "No es un CMMI de consultora: es una lectura 1–5 por dominio frente al objetivo 4.0, más un índice 0–100 derivado de los hallazgos abiertos.")) +
       "</p>" +
@@ -5842,9 +5893,9 @@
           var d = enrichFinding(f);
           var b = d && d.gov && d.gov.business ? d.gov.business : {};
           return "<tr><td class=\"font-mono-md\">" + escapeHtml(f.id || "—") + "</td><td>" +
-            escapeHtml(f.title || "—") + "</td><td>" + escapeHtml(b.operational || "—") +
-            "</td><td>" + escapeHtml(b.reputational || "—") + "</td><td>" +
-            escapeHtml(b.legal || "—") + "</td><td>" + escapeHtml(b.economic || "—") + "</td></tr>";
+            escapeHtml(f.title || "—") + "</td><td>" + escapeHtml(impactLevel(b.operational)) +
+            "</td><td>" + escapeHtml(impactLevel(b.reputational)) + "</td><td>" +
+            escapeHtml(impactLevel(b.legal)) + "</td><td>" + escapeHtml(impactLevel(b.economic)) + "</td></tr>";
         }).join("") + "</tbody></table></div>";
     } else {
       table = '<p class="font-body-sm text-on-surface-variant">' +
@@ -5936,7 +5987,11 @@
     var all = findings || [];
     var party = reportParty();
     var cover = document.getElementById("sec-cover");
-    if (cover) cover.innerHTML = htmlCoverPage(all, meta || {}, scanId);
+    if (cover) cover.innerHTML = htmlMissingData() + htmlCoverPage(all, meta || {}, scanId);
+    document.querySelectorAll(".rpt-class-tag").forEach(function (tag) {
+      tag.textContent = classificationLabel(party.classification);
+      tag.hidden = !party.classification;
+    });
     var tbl = document.getElementById("sec-00-table");
     if (tbl) tbl.innerHTML = htmlDocControlRows(all, meta || {});
     var hist = document.getElementById("sec-00-history");
@@ -5982,7 +6037,7 @@
     var concl = document.getElementById("sec-09-body");
     if (concl) concl.innerHTML = htmlConclusions(all, meta || {});
     var footDate = document.getElementById("comp-doc-footer-date");
-    if (footDate) footDate.textContent = new Date().toLocaleString();
+    if (footDate) footDate.textContent = fmtDateTime(Date.now());
     var footBrand = document.getElementById("comp-doc-footer-brand");
     if (footBrand) {
       footBrand.textContent = party.org ? ("Dark Spear · " + party.org) : "Dark Spear";
@@ -6000,49 +6055,37 @@
     if (!root) return;
     var m = meta || {};
     var all = findings || [];
-    var party = reportParty();
-    var name = scanDisplayName(m) || m.target || "—";
     root.innerHTML =
       '<div id="watermark" class="pdf-watermark">Dark Spear</div>' +
-      '<div class="flex justify-between items-start mb-xl border-b border-surface-dim pb-md">' +
-      '<div class="flex items-center gap-sm"><img src="vendor/logo.png" alt="Dark Spear" class="w-8 h-8"/>' +
-      '<span class="font-headline-lg font-bold text-on-surface">Dark Spear</span></div>' +
-      '<div id="client-logo" class="min-w-[8rem] px-sm h-12 border border-dashed border-outline-variant rounded flex items-center justify-center text-secondary font-body-sm bg-surface-container-lowest text-center">' +
-      escapeHtml(party.org || tKey("preview.clientLogo", "[Logo cliente]")) + "</div></div>" +
-      '<div class="mb-xl text-center"><h1 class="font-headline-xl font-bold text-on-surface mb-xs">' +
-      escapeHtml(tKey("preview.paperTitle", "Informe de evaluación de seguridad")) + "</h1>" +
-      '<p class="font-body-lg text-secondary">' + escapeHtml(tKey("preview.engagement", "Engagement")) + ": " +
-      escapeHtml(name) + '</p><p class="font-body-sm text-secondary mt-sm">' +
-      escapeHtml(tKey("comp.dtGenerated", "Documento generado")) + ": " + escapeHtml(new Date().toLocaleString()) +
-      "</p></div>" +
-      htmlCoverPage(all, m, scanId) +
-      '<section data-section="sec-00" class="mb-xl"><h2><span>00</span> ' + escapeHtml(tKey("comp.sec00Title", "Control documental")) +
+      htmlMissingData() +
+      '<div class="rpt-cover">' + htmlCoverPage(all, m, scanId, { clientLogo: true }) + "</div>" +
+      '<section data-section="sec-00" class="mb-xl"><h2><span>00</span> ' + escapeHtml(bareTitle("comp.sec00Title", "Control documental")) +
       "</h2><dl>" + htmlDocControlRows(all, m) + "</dl></section>" +
-      '<section data-section="sec-01" class="mb-xl"><h2><span>01</span> ' + escapeHtml(tKey("comp.sec01Title", "Resumen ejecutivo")) +
+      '<section data-section="sec-01" class="mb-xl"><h2><span>01</span> ' + escapeHtml(bareTitle("comp.sec01Title", "Resumen ejecutivo")) +
       "</h2>" + htmlExecChapter(all, m) + "</section>" +
-      '<section data-section="sec-02" class="mb-xl"><h2><span>02</span> ' + escapeHtml(tKey("comp.sec02Title", "Resumen de hallazgos")) +
+      '<section data-section="sec-02" class="mb-xl"><h2><span>02</span> ' + escapeHtml(bareTitle("comp.sec02Title", "Resumen de hallazgos")) +
       "</h2>" + htmlFindingsInventory(all) + "</section>" +
-      '<section data-section="sec-03" class="mb-xl"><h2><span>03</span> ' + escapeHtml(tKey("comp.sec03Title", "Análisis de causa raíz y patrones sistémicos")) +
+      '<section data-section="sec-03" class="mb-xl"><h2><span>03</span> ' + escapeHtml(bareTitle("comp.sec03Title", "Análisis de causa raíz y patrones sistémicos")) +
       "</h2>" + htmlRootCauseItems(all) + "</section>" +
-      '<section data-section="sec-04" class="mb-xl"><h2><span>04</span> ' + escapeHtml(tKey("comp.sec04Title", "Hallazgos detallados")) +
+      '<section data-section="sec-04" class="mb-xl"><h2><span>04</span> ' + escapeHtml(bareTitle("comp.sec04Title", "Hallazgos detallados")) +
       "</h2><p class=\"font-body-sm text-on-surface-variant mb-md\">" +
       escapeHtml(tKey("comp.sec04Lead", "Una ficha por hallazgo: qué es, evidencia, impacto y remediación. La ficha larga está en consola.")) +
       '</p><div id="preview-dossiers" class="flex flex-col gap-md"></div></section>' +
-      '<section data-section="sec-05" class="mb-xl"><h2><span>05</span> ' + escapeHtml(tKey("comp.sec05Title", "Controles correctamente implementados")) +
+      '<section data-section="sec-05" class="mb-xl"><h2><span>05</span> ' + escapeHtml(bareTitle("comp.sec05Title", "Controles correctamente implementados")) +
       "</h2>" + htmlControlItems(all) + "</section>" +
-      '<section data-section="sec-06" class="mb-xl"><h2><span>06</span> ' + escapeHtml(tKey("comp.sec06Title", "Remediación priorizada")) +
+      '<section data-section="sec-06" class="mb-xl"><h2><span>06</span> ' + escapeHtml(bareTitle("comp.sec06Title", "Remediación priorizada")) +
       "</h2><div class=\"flex flex-col gap-md\">" + htmlRemediationPlan(all, scanId) + "</div></section>" +
-      '<section data-section="sec-07" class="mb-xl"><h2><span>07</span> ' + escapeHtml(tKey("comp.sec07Title", "Apéndice técnico")) +
+      '<section data-section="sec-07" class="mb-xl"><h2><span>07</span> ' + escapeHtml(bareTitle("comp.sec07Title", "Apéndice técnico")) +
       "</h2>" + htmlMethodologyAppendix(all, m) + "</section>" +
-      '<section data-section="sec-08" class="mb-xl"><h2><span>08</span> ' + escapeHtml(tKey("comp.sec08Title", "Gobernanza")) + "</h2>" +
+      '<section data-section="sec-08" class="mb-xl"><h2><span>08</span> ' + escapeHtml(bareTitle("comp.sec08Title", "Gobernanza")) + "</h2>" +
       '<div data-section="sec-08a" class="mb-lg">' + htmlRgpdChapter(all, scanId) + "</div>" +
       '<div data-section="sec-08b" class="mb-lg">' + htmlComplianceRisk(all) + "</div>" +
       '<div data-section="sec-08c" class="mb-lg">' + htmlRiskMatrix3x3(all, scanId) + "</div>" +
       '<div data-section="sec-08d" class="mb-lg">' + htmlBusinessImpact(all, m) + "</div>" +
       '<div data-section="sec-08e" class="mb-lg">' + htmlMaturityChapter(all, m, "preview-maturity-radar", scanId) + "</div></section>" +
-      '<section data-section="sec-08f" class="mb-xl"><h2><span>08f</span> ' + escapeHtml(tKey("comp.sec08fTitle", "Kill Chain y MITRE")) +
-      "</h2>" + htmlMitreKillChain(all) + "</section>" +
-      '<section data-section="sec-09" class="mb-xl"><h2><span>09</span> ' + escapeHtml(tKey("comp.sec09Title", "Conclusiones")) +
+      '<section data-section="sec-08f" class="mb-xl"><h2><span>08f</span> ' + escapeHtml(bareTitle("comp.sec08fTitle", "Kill Chain y MITRE")) +
+      "</h2>" + htmlMitreKillChain(all).replace(/^<h3[\s\S]*?<\/h3>/, "") + "</section>" +
+      '<section data-section="sec-09" class="mb-xl"><h2><span>09</span> ' + escapeHtml(bareTitle("comp.sec09Title", "Conclusiones")) +
       "</h2>" + htmlConclusions(all, m) + "</section>" +
       '<section data-section="sec-gallery" class="mb-xl hidden-section"><h2>' +
       escapeHtml(tKey("preview.gallery", "Galería de evidencia")) + "</h2>" +
@@ -6322,9 +6365,9 @@
              ["high", tKey("exec.sevHigh", "Alto"), c.high, tKey("exec.sevHighHint", "Corto plazo")],
              ["medium", tKey("exec.sevMedium", "Medio"), c.medium, tKey("exec.sevMediumHint", "Ciclo normal")],
              ["low", tKey("exec.sevLow", "Bajo"), c.low + c.info, tKey("exec.sevLowHint", "Higiene")]].map(function (row) {
-              var tone = row[0] === "critical" ? "bg-error-container/30 border-error-container text-error"
-                : row[0] === "high" ? "bg-[#FFEFE5]/50 border-[#FFD0B5] text-[#C25400]"
-                : row[0] === "medium" ? "bg-[#FFF4CE]/50 border-[#FDE073] text-[#795F00]"
+              var tone = row[0] === "critical" ? "rpt-tone rpt-tone-crit"
+                : row[0] === "high" ? "rpt-tone rpt-tone-high"
+                : row[0] === "medium" ? "rpt-tone rpt-tone-med"
                 : "bg-surface-container border-outline-variant/30 text-secondary";
               return '<div class="border p-md rounded-lg ' + tone + '"><p class="font-label-md uppercase mb-xs">' + escapeHtml(row[1]) +
                 '</p><p class="font-headline-xl text-on-surface">' + row[2] + '</p><p class="font-body-sm mt-xs">' + escapeHtml(row[3]) + "</p></div>";
@@ -6340,12 +6383,12 @@
             '<h3 class="font-label-md text-secondary uppercase tracking-widest mb-md">' +
             escapeHtml(tKey("exec.narrative", "Resumen ejecutivo")) + "</h3>" +
             '<p class="font-body-lg text-on-surface-variant leading-relaxed mb-md">' +
-            escapeHtml(tKey("exec.narrativeP1", "Este análisis sobre {target} registró {n} hallazgos: {c} críticos, {h} altos, {m} medios.")
+            escapeHtml(tKey("exec.narrativeP1", "Este análisis sobre {target} registró {n}: {c}, {h} y {m}.")
               .replace("{target}", (meta && meta.target) || "—")
-              .replace("{n}", String((findings || []).length))
-              .replace("{c}", String(c.critical))
-              .replace("{h}", String(c.high))
-              .replace("{m}", String(c.medium))) + "</p>" +
+              .replace("{n}", tCount("count.finding", (findings || []).length, "hallazgo", "hallazgos"))
+              .replace("{c}", tCount("count.critical", c.critical, "crítico", "críticos"))
+              .replace("{h}", tCount("count.high", c.high, "alto", "altos"))
+              .replace("{m}", tCount("count.medium", c.medium, "medio", "medios"))) + "</p>" +
             '<p class="font-body-lg text-on-surface-variant leading-relaxed">' +
             (topTitles.length
               ? escapeHtml(tKey("exec.narrativeP2", "Priorizar el cierre de: ")) + "<strong>" + escapeHtml(topTitles.join("; ")) + "</strong>."
@@ -6393,7 +6436,7 @@
           kpiEl.innerHTML =
             '<span data-i18n="remplan.openLabel">' + escapeHtml(tKey("remplan.openLabel", "Pendientes de remediación")) +
             "</span>: <strong id=\"remplan-open-count\">" + open.length + "</strong>" +
-            " · Critical: <strong>" + c.critical + "</strong> · High: <strong>" + c.high + "</strong>";
+            " · " + escapeHtml(sevName("critical")) + ": <strong>" + c.critical + "</strong> · " + escapeHtml(sevName("high")) + ": <strong>" + c.high + "</strong>";
         }
         var planEl = document.getElementById("remplan-open-count");
         if (planEl) planEl.textContent = String(open.length);
@@ -6558,7 +6601,7 @@
         '<div><dt class="text-on-surface-variant">Estado</dt><dd class="mt-xs">' + escapeHtml(f.status || "proposed") + "</dd></div>" +
         '<div><dt class="text-on-surface-variant">Detectado</dt><dd class="mt-xs">' + escapeHtml(relativeTime(f.created_at)) + "</dd></div>" +
         "</dl></section>" +
-        '<a href="critical-findings.html" class="block text-center py-sm text-primary font-label-md hover:bg-surface-container-low rounded-lg">← Volver a hallazgos</a>' +
+        '<a href="critical-findings.html" class="block text-center py-sm text-primary font-label-md hover:bg-surface-container-low rounded-lg">← ' + escapeHtml(tKey("finding.back", "Volver a hallazgos")) + '</a>' +
         "</div></div>";
       if (window.lucide) lucide.createIcons();
     }
@@ -6637,7 +6680,7 @@
       if (empty) empty.hidden = true;
       if (root) {
         root.hidden = false;
-        root.innerHTML = '<p class="font-body-md text-on-surface-variant">Cargando ficha…</p>';
+        root.innerHTML = '<p class="font-body-md text-on-surface-variant">' + escapeHtml(tKey("finding.loading", "Cargando ficha…")) + '</p>';
       }
       loadEngagementScans().then(function (scans) {
         var list = scans || [];
@@ -6772,6 +6815,8 @@
       if (l) l.classList.toggle("text-on-primary-container", !dark);
       if (d) d.classList.toggle("bg-primary-container", dark);
       if (d) d.classList.toggle("text-on-primary-container", dark);
+      if (l) l.setAttribute("aria-pressed", String(!dark));
+      if (d) d.setAttribute("aria-pressed", String(dark));
     }
     function markLang() {
       var en = (localStorage.getItem("ds-lang") || "es") === "en";
@@ -6781,6 +6826,8 @@
       if (esb) esb.classList.toggle("text-on-primary-container", !en);
       if (enb) enb.classList.toggle("bg-primary-container", en);
       if (enb) enb.classList.toggle("text-on-primary-container", en);
+      if (esb) esb.setAttribute("aria-pressed", String(!en));
+      if (enb) enb.setAttribute("aria-pressed", String(en));
     }
     markTheme();
     markLang();
@@ -6882,6 +6929,8 @@
     else if (p === "remediation-plan.html") bootRemediationPlan();
     else if (p === "report-preview.html") bootReportPreview();
   }
+
+  window.DarkSpearLive = { loadFindings: loadFindings, findingHref: findingHref };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);

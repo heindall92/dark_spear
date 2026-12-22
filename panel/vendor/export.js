@@ -89,6 +89,12 @@
     return { operator: "", role: "", email: "", org: "", orgEmail: "", classification: "", tz: "" };
   }
 
+  /** Fecha en el idioma del panel y en la zona horaria de Ajustes. */
+  function formatDate(value) {
+    if (window.DarkSpear && DarkSpear.formatDate) return DarkSpear.formatDate(value);
+    return new Date(value).toLocaleString();
+  }
+
   function classLabel(code) {
     if (code === "internal") return t("settings.classInternal", "Uso interno");
     if (code === "restricted") return t("settings.classRestricted", "Restringido");
@@ -102,9 +108,10 @@
     var party = readParty();
     var payload = {
       product: "Dark Spear",
-      engagement: (run && run.target) || (extra && extra.target) || "—",
-      scope: (run && run.scope) || (extra && extra.scope) || "—",
-      model: (run && run.model) || (extra && extra.model) || "",
+      // El análisis que se exporta manda sobre el último escaneo lanzado.
+      engagement: (extra && extra.target) || (run && run.target) || "—",
+      scope: (extra && extra.scope) || (run && run.scope) || "—",
+      model: (extra && extra.model) || (run && run.model) || "",
       endpoint: (run && run.endpoint) || "",
       generated: new Date().toISOString(),
       organization: party.org || "",
@@ -132,10 +139,14 @@
     return { total: findings.length, by_severity: counts };
   }
 
-  function stamp() {
+  /** Nombre de fichero: producto, objetivo, fecha e idioma, para no pisar informes anteriores. */
+  function stamp(extra) {
     var run = loadRun();
-    var base = (run && run.target) ? String(run.target).replace(/[^a-zA-Z0-9._-]+/g, "_") : "dark-spear";
-    return base.slice(0, 64) || "dark-spear";
+    var raw = (extra && extra.target) || (run && run.target) || "";
+    var base = String(raw).replace(/^[a-z]+:\/\//i, "").replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 64);
+    var d = new Date();
+    var day = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    return ["dark-spear", base, day].filter(Boolean).join("_");
   }
 
   function hasFindings(extra) {
@@ -173,42 +184,46 @@
     return document.getElementById("preview-paper") || document.getElementById("comp-paper");
   }
 
-  function injectPrintChrome() {
-    if (document.getElementById("ds-print-chrome")) return;
-    var style = document.createElement("style");
-    style.id = "ds-print-chrome";
-    style.textContent =
-      "@page{size:A4;margin:12mm}" +
-      "@media print{" +
-      "*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}" +
-      "html,body{background:#fff!important}" +
-      "body.ds-printing nav[data-app-nav]," +
-      "body.ds-printing header," +
-      "body.ds-printing aside," +
-      "body.ds-printing #preview-actionbar," +
-      "body.ds-printing #preview-config," +
-      "body.ds-printing #preview-list-view," +
-      "body.ds-printing #comp-list-view," +
-      "body.ds-printing #comp-toc," +
-      "body.ds-printing .skip-link," +
-      "body.ds-printing .sidebar-edge-toggle{display:none!important}" +
-      "body.ds-printing,body.ds-printing #main-content,body.ds-printing .overflow-hidden," +
-      "body.ds-printing .overflow-y-auto,body.ds-printing .h-screen{overflow:visible!important;height:auto!important;max-height:none!important}" +
-      "body.ds-printing #preview-detail-view>div:first-child," +
-      "body.ds-printing #comp-detail-view>nav," +
-      "body.ds-printing #comp-detail-view>div:first-of-type," +
-      "body.ds-printing #comp-stats{display:none!important}" +
-      "body.ds-printing .ds-print-target{box-shadow:none!important;border:none!important;max-width:none!important;min-height:0!important;margin:0 auto!important;background:#fff!important}" +
-      "body.ds-printing .glass-panel{background:#fff!important;border:1px solid #D8E3F0!important}" +
-      "body.ds-printing .report-finding-card{break-before:page!important;page-break-before:always!important;break-inside:auto!important;margin-top:0!important}" +
-      "body.ds-printing #sec-04{break-before:page!important;page-break-before:always!important}" +
-      "body.ds-printing .rpt-ev{max-height:none!important;overflow:visible!important}" +
-      "body.ds-printing .rpt-finding-top{display:block!important}" +
-      "body.ds-printing .rpt-print-hide{display:none!important}" +
-      "body.ds-printing .hidden-section{display:none!important}" +
-      "}";
-    document.head.appendChild(style);
+  /* El papel se imprime y se exporta siempre en claro y con los colores de la
+     marca. En oscuro el PDF salía con texto casi blanco sobre blanco. */
+  var printState = null;
+
+  function enterPrintMode() {
+    if (printState) return;
+    var paper = findLivePaper();
+    if (!paper || !paper.innerHTML.trim()) return;
+    var h = document.documentElement;
+    printState = {
+      dark: h.classList.contains("dark"),
+      accent: h.getAttribute("data-accent"),
+      title: document.title,
+      paper: paper,
+    };
+    h.classList.remove("dark");
+    h.classList.add("light");
+    h.removeAttribute("data-accent");
+    document.title = paper.getAttribute("data-file-name") || document.title;
+    document.body.classList.add("ds-printing");
+    paper.classList.add("ds-print-target");
   }
+
+  function leavePrintMode() {
+    if (!printState) return;
+    var h = document.documentElement;
+    if (printState.dark) {
+      h.classList.remove("light");
+      h.classList.add("dark");
+    }
+    if (printState.accent) h.setAttribute("data-accent", printState.accent);
+    document.title = printState.title;
+    document.body.classList.remove("ds-printing");
+    printState.paper.classList.remove("ds-print-target");
+    printState = null;
+  }
+
+  // Cubre también Ctrl+P, no solo el botón.
+  if (window.addEventListener) window.addEventListener("beforeprint", enterPrintMode);
+  if (window.addEventListener) window.addEventListener("afterprint", leavePrintMode);
 
   function snapshotCanvases(liveRoot, cloneRoot) {
     var live = liveRoot.querySelectorAll("canvas");
@@ -217,61 +232,126 @@
       try {
         var img = document.createElement("img");
         img.src = live[i].toDataURL("image/png");
-        img.alt = "";
+        img.alt = live[i].getAttribute("aria-label") || "";
         img.style.maxWidth = "100%";
         dest[i].parentNode.replaceChild(img, dest[i]);
       } catch (err) { /* canvas tainted or empty */ }
     }
   }
 
-  function collectHeadAssets() {
-    var parts = [];
-    document.querySelectorAll("link[rel='stylesheet']").forEach(function (l) {
-      parts.push('<link rel="stylesheet" href="' + l.href + '">');
+  function fetchText(url) {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error(url + " " + res.status);
+      return res.text();
     });
-    document.querySelectorAll("style").forEach(function (s) {
-      parts.push(s.outerHTML);
-    });
-    return parts.join("\n");
   }
 
-  function standalonePaperHTML(paper) {
-    var clone = paper.cloneNode(true);
-    snapshotCanvases(paper, clone);
-    clone.classList.remove("paper-shadow");
-    return "<!DOCTYPE html><html class=\"" + escHtml(document.documentElement.className || "light") +
-      "\" lang=\"" + escHtml(document.documentElement.lang || "es") + "\"><head><meta charset=\"utf-8\"/>" +
-      "<title>Dark Spear — Informe</title>" + collectHeadAssets() +
-      "<style>@page{size:A4;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-      "body{margin:0;background:#fff}.paper-shadow{box-shadow:none!important}" +
-      ".report-finding-card{break-before:page;page-break-before:always}" +
-      ".rpt-ev{max-height:none!important;overflow:visible!important}.rpt-print-hide{display:none!important}" +
-      ".rpt-finding-top{display:block!important}" +
-      ".rpt-finding-grid{display:block!important}</style></head>" +
-      "<body class=\"bg-white text-on-surface\">" + clone.outerHTML + "</body></html>";
+  function fetchDataUri(url) {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error(url + " " + res.status);
+      return res.blob();
+    }).then(function (blob) {
+      return new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result)); };
+        fr.onerror = reject;
+        fr.readAsDataURL(blob);
+      });
+    });
   }
 
-  function printLivePaper() {
+  var EXPORT_SHEETS = ["fonts.css", "tokens.css", "tailwind.css", "report.css"];
+  var assetsPromise = null;
+
+  /** CSS, fuentes y logo dentro del propio fichero: el cliente lo abre sin tu panel ni Internet. */
+  function loadExportAssets() {
+    if (assetsPromise) return assetsPromise;
+    var base = new URL("vendor/", location.href).href;
+    assetsPromise = Promise.all([
+      Promise.all(EXPORT_SHEETS.map(function (n) { return fetchText(base + n); })),
+      logoDataUri(base + "logo.png"),
+    ]).then(function (out) {
+      var css = out[0].join("\n");
+      var urls = (css.match(/url\("fonts\/[^"]+"\)/g) || []).filter(function (u) { return u.indexOf("latin-ext") === -1; });
+      return Promise.all(urls.map(function (u) {
+        return fetchDataUri(base + u.slice(5, -2)).then(function (d) { return [u, 'url("' + d + '")']; });
+      })).then(function (pairs) {
+        pairs.forEach(function (p) { css = css.split(p[0]).join(p[1]); });
+        css = css.replace(/@font-face\s*\{[^}]*latin-ext[^}]*\}/g, "");
+        return { css: css.replace(/<\/style/gi, "<\\/style"), logo: out[1] };
+      });
+    }).catch(function (err) {
+      assetsPromise = null;
+      throw err;
+    });
+    return assetsPromise;
+  }
+
+  /** El logo original pesa 870 KB; en el informe se ve a 40 px. */
+  function logoDataUri(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement("canvas");
+        c.width = c.height = 160;
+        c.getContext("2d").drawImage(img, 0, 0, 160, 160);
+        resolve(c.toDataURL("image/png"));
+      };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function pageStyles() {
+    var out = "";
+    document.querySelectorAll("head > style:not([id])").forEach(function (s) { out += s.textContent + "\n"; });
+    return out;
+  }
+
+  /** Fuera del panel los enlaces a la consola no llevan a ningún sitio. */
+  function detachConsoleLinks(root) {
+    root.querySelectorAll('a.font-label-md[href*=".html"]').forEach(function (a) { a.remove(); });
+    root.querySelectorAll("a[href]").forEach(function (a) {
+      var href = a.getAttribute("href");
+      if (/^(#|https?:|mailto:)/i.test(href)) return;
+      a.removeAttribute("href");
+    });
+    root.querySelectorAll(".rpt-print-hide").forEach(function (el) { el.remove(); });
+    root.querySelectorAll(".hidden-section").forEach(function (el) { el.remove(); });
+  }
+
+  function standaloneDocument(title, assets, extraCss, bodyClass, bodyHtml) {
+    return "<!DOCTYPE html><html class=\"light\" lang=\"" + escHtml(document.documentElement.lang || "es") +
+      "\"><head><meta charset=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>" +
+      "<title>" + escHtml(title) + "</title><style>" + extraCss + "\n" + assets.css + "</style></head>" +
+      "<body class=\"" + bodyClass + "\">" + bodyHtml + "</body></html>";
+  }
+
+  function standalonePaperHTML(paper, extra) {
+    return loadExportAssets().then(function (assets) {
+      var clone = paper.cloneNode(true);
+      snapshotCanvases(paper, clone);
+      detachConsoleLinks(clone);
+      clone.querySelectorAll('img[src="vendor/logo.png"]').forEach(function (img) { img.src = assets.logo; });
+      return standaloneDocument(stamp(extra), assets, pageStyles(), "ds-standalone", clone.outerHTML);
+    });
+  }
+
+  function printLivePaper(extra) {
     var paper = findLivePaper();
     if (!paper || !paper.innerHTML.trim()) return false;
-    injectPrintChrome();
-    document.body.classList.add("ds-printing");
-    paper.classList.add("ds-print-target");
-    var cleanup = function () {
-      document.body.classList.remove("ds-printing");
-      paper.classList.remove("ds-print-target");
-      window.removeEventListener("afterprint", cleanup);
-    };
-    window.addEventListener("afterprint", cleanup);
+    paper.setAttribute("data-file-name", stamp(extra));
+    enterPrintMode();
     setTimeout(function () { window.print(); }, 50);
     return true;
   }
 
-  function downloadLivePaper() {
+  function downloadLivePaper(extra) {
     var paper = findLivePaper();
-    if (!paper || !paper.innerHTML.trim()) return false;
-    download(stamp() + ".html", "text/html;charset=utf-8", standalonePaperHTML(paper));
-    return true;
+    if (!paper || !paper.innerHTML.trim()) return null;
+    return standalonePaperHTML(paper, extra).then(function (html) {
+      download(stamp(extra) + ".html", "text/html;charset=utf-8", html);
+    });
   }
 
   function rawFindings(extra) {
@@ -296,7 +376,7 @@
   function relativeTime(ts) {
     if (ts == null || ts === "") return "—";
     var d = typeof ts === "number" ? new Date(ts < 1e12 ? ts * 1000 : ts) : new Date(ts);
-    return isNaN(d.getTime()) ? "—" : d.toLocaleString();
+    return isNaN(d.getTime()) ? "—" : formatDate(d);
   }
 
   function ensureDossier() {
@@ -326,13 +406,13 @@
 
   var DOSSIER_DOC_CSS =
     "*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}" +
-    "body{margin:0;padding:28px 24px;background:#f7fafe;color:#181c1f;font-family:'Public Sans',sans-serif}" +
+    "body{margin:0;padding:28px 24px;background:#f7fafe!important;color:#181c1f;font-family:'Inter',sans-serif}" +
     ".glass-panel{background-color:#ffffff;border:1px solid #D8E3F0}" +
     "[data-lucide],svg.lucide{width:20px;height:20px;stroke-width:1.75;flex-shrink:0}" +
     ".icon-sm{width:16px!important;height:16px!important}" +
     ".icon-md{width:18px!important;height:18px!important}" +
     ".report-finding-card{margin-top:36px}" +
-    ".report-finding-card+.report-finding-card{break-before:page}" +
+    ".report-finding-card{break-before:auto}" +
     "@page{size:A4;margin:12mm}" +
     ".ds-kpis{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}" +
     ".ds-kpi{border:1px solid #D8E3F0;border-radius:10px;padding:10px 14px;min-width:88px;background:#fff}" +
@@ -342,48 +422,6 @@
     ".ds-kpi.med{background:#d3e3ff;color:#004883}" +
     ".ds-kpi.low{background:#ebeef2;color:#404752}" +
     ".ds-kpi.info{background:#e8f5f2;color:#005046}";
-
-  var FALLBACK_TW_CONFIG =
-    "tailwind.config={darkMode:'class',theme:{extend:{" +
-    "colors:{" +
-    "'background':'#f7fafe','on-surface':'#181c1f','on-surface-variant':'#404752'," +
-    "'primary':'#005faa','primary-container':'#0078d4','on-primary':'#ffffff'," +
-    "'on-primary-container':'#ffffff','secondary':'#505f79'," +
-    "'secondary-container':'#d1e0ff','on-secondary-container':'#54637d'," +
-    "'error':'#ba1a1a','error-container':'#ffdad6','surface-variant':'#e0e3e7'," +
-    "'surface-container-low':'#f1f4f8','surface-container-high':'#e5e8ec'," +
-    "'surface-container-lowest':'#ffffff','outline-variant':'#c0c7d4'," +
-    "'tertiary':'#006a5c','tertiary-container':'#0a8575'" +
-    "}," +
-    "borderRadius:{DEFAULT:'0.25rem',lg:'0.5rem',xl:'0.75rem',full:'9999px'}," +
-    "spacing:{xs:'4px',sm:'8px',md:'16px',lg:'24px',xl:'32px'}," +
-    "fontFamily:{'headline-xl':['Public Sans'],'headline-lg':['Public Sans']," +
-    "'headline-md':['Public Sans'],'body-lg':['Public Sans'],'body-md':['Public Sans']," +
-    "'body-sm':['Public Sans'],'label-md':['Public Sans'],'mono-md':['JetBrains Mono']}," +
-    "fontSize:{" +
-    "'headline-xl':['32px',{lineHeight:'40px',letterSpacing:'-0.02em',fontWeight:'700'}]," +
-    "'headline-lg':['24px',{lineHeight:'32px',fontWeight:'600'}]," +
-    "'headline-md':['20px',{lineHeight:'28px',fontWeight:'600'}]," +
-    "'body-lg':['16px',{lineHeight:'24px',fontWeight:'400'}]," +
-    "'body-md':['14px',{lineHeight:'20px',fontWeight:'400'}]," +
-    "'body-sm':['12px',{lineHeight:'16px',fontWeight:'400'}]," +
-    "'label-md':['12px',{lineHeight:'16px',letterSpacing:'0.05em',fontWeight:'600'}]," +
-    "'mono-md':['13px',{lineHeight:'20px',fontWeight:'400'}]" +
-    "}}}}";
-
-  function dossierAssetsHead() {
-    var tw = document.getElementById("tailwind-config");
-    var tokens = new URL("vendor/tokens.css", location.href).href;
-    var lucide = new URL("vendor/lucide.min.js", location.href).href;
-    return (
-      '<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"><\/script>' +
-      (tw ? tw.outerHTML : "<script>" + FALLBACK_TW_CONFIG + "<\/script>") +
-      '<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet"/>' +
-      '<link href="' + tokens + '" rel="stylesheet"/>' +
-      '<script src="' + lucide + '"><\/script>' +
-      "<style>" + DOSSIER_DOC_CSS + "</style>"
-    );
-  }
 
   function coverHTML(payload) {
     var sev = payload.summary.by_severity;
@@ -406,14 +444,14 @@
       "</p>" +
       '<p class="font-body-sm text-on-surface-variant">' +
       escHtml(t("comp.coverClass", "Clasificación")) + ": " + escHtml(classLabel(payload.classification)) +
-      " · " + escHtml(payload.generated) + "</p>" +
+      " · " + escHtml(formatDate(payload.generated)) + "</p>" +
       '<div class="ds-kpis">' +
       kpi("Total", payload.summary.total, "") +
-      kpi("Critical", sev.Critical, "crit") +
-      kpi("High", sev.High, "high") +
-      kpi("Medium", sev.Medium, "med") +
-      kpi("Low", sev.Low, "low") +
-      kpi("Info", sev.Info, "info") +
+      kpi(t("exec.sevCritical", "Crítico"), sev.Critical, "crit") +
+      kpi(t("exec.sevHigh", "Alto"), sev.High, "high") +
+      kpi(t("exec.sevMedium", "Medio"), sev.Medium, "med") +
+      kpi(t("exec.sevLow", "Bajo"), sev.Low, "low") +
+      kpi(t("exec.sevInfo", "Informativo"), sev.Info, "info") +
       "</div></header>";
   }
 
@@ -438,37 +476,39 @@
     return host.innerHTML;
   }
 
+  /** Devuelve una promesa: el documento lleva dentro estilos, fuentes e iconos. */
   function buildDossierDocumentHTML(extra) {
-    return "<!DOCTYPE html><html class=\"" +
-      escHtml(document.documentElement.className || "light") +
-      "\" lang=\"" + escHtml(document.documentElement.lang || "es") +
-      "\"><head><meta charset=\"utf-8\"/><title>Dark Spear — Informe</title>" +
-      dossierAssetsHead() +
-      "</head><body class=\"bg-background text-on-surface font-body-md\">" +
-      buildDossierBodyHTML(extra) +
-      "<script>if(window.lucide)lucide.createIcons();<\/script></body></html>";
+    return loadExportAssets().then(function (assets) {
+      var host = document.createElement("div");
+      host.innerHTML = buildDossierBodyHTML(extra);
+      detachConsoleLinks(host);
+      if (window.lucide) {
+        // createIcons busca dentro de un nodo conectado al documento
+        host.hidden = true;
+        document.body.appendChild(host);
+        try { lucide.createIcons({ root: host }); } finally { host.remove(); }
+      }
+      return standaloneDocument(stamp(extra), assets, DOSSIER_DOC_CSS, "text-on-surface font-body-md", host.innerHTML);
+    });
   }
 
-  function openDossierWindow(extra, opts) {
-    var html = buildDossierDocumentHTML(extra);
+  function openDossierWindow(extra) {
+    // La ventana se abre antes de cargar nada: después, el navegador la bloquearía.
     var w = window.open("", "_blank");
-    if (!w) return false;
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-    if (opts && opts.print) {
-      var printed = false;
-      var go = function () {
-        if (printed) return;
-        printed = true;
-        try { if (w.lucide) w.lucide.createIcons(); } catch (err) {}
+    if (!w) return Promise.resolve(false);
+    return buildDossierDocumentHTML(extra).then(function (html) {
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      setTimeout(function () {
         w.focus();
         w.print();
-      };
-      if (w.addEventListener) w.addEventListener("load", function () { setTimeout(go, 350); });
-      setTimeout(go, 1200);
-    }
-    return true;
+      }, 350);
+      return true;
+    }, function () {
+      w.close();
+      return false;
+    });
   }
 
   function buildReportHTML(payload, { printable } = { printable: false }) {
@@ -495,7 +535,7 @@
       "<title>Dark Spear — " + escHtml(payload.engagement) + "</title>" +
       "<style>" +
       "*{-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-      "body{font-family:'Public Sans',Segoe UI,sans-serif;margin:32px;color:#181c1f;line-height:1.5;background:#fff}" +
+      "body{font-family:'Inter',Segoe UI,sans-serif;margin:32px;color:#181c1f;line-height:1.5;background:#fff}" +
       "h1{font-size:26px;margin:0 0 8px;color:#005faa}" +
       ".meta{color:#404752;margin-bottom:20px}" +
       ".kpis{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 24px}" +
@@ -552,7 +592,7 @@
       toast(t("export.noData", "No hay hallazgos para exportar"));
       return;
     }
-    download(stamp() + ".json", "application/json", JSON.stringify(payload, null, 2));
+    download(stamp(extra) + ".json", "application/json", JSON.stringify(payload, null, 2));
     toast(t("export.jsonOk", "JSON descargado"));
   }
 
@@ -571,7 +611,7 @@
         csvCell(f.remediation),
       ]);
     });
-    download(stamp() + "-findings.csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(function (r) { return r.join(","); }).join("\n"));
+    download(stamp(extra) + "-findings.csv", "text/csv;charset=utf-8", "\uFEFF" + rows.map(function (r) { return r.join(","); }).join("\n"));
     toast(t("export.csvOk", "CSV descargado"));
   }
 
@@ -594,33 +634,37 @@
   }
 
   function exportHTML(extra) {
-    if (downloadLivePaper()) {
-      toast(t("export.htmlOk", "HTML descargado"));
+    var live = downloadLivePaper(extra);
+    if (live) {
+      live.then(function () {
+        toast(t("export.htmlOk", "HTML descargado"));
+      }, function () {
+        toast(t("export.failed", "No se pudo preparar el informe. Recarga la página e inténtalo de nuevo."));
+      });
       return;
     }
     if (!requireFindings(extra)) return;
     ensureDossier().then(function (ok) {
-      if (ok) {
-        download(stamp() + ".html", "text/html;charset=utf-8", buildDossierDocumentHTML(extra));
-      } else {
-        download(stamp() + ".html", "text/html;charset=utf-8", buildReportHTML(buildPayload(extra), { printable: false }));
-      }
+      return ok ? buildDossierDocumentHTML(extra) : buildReportHTML(buildPayload(extra), { printable: false });
+    }).catch(function () {
+      return buildReportHTML(buildPayload(extra), { printable: false });
+    }).then(function (html) {
+      download(stamp(extra) + ".html", "text/html;charset=utf-8", html);
       toast(t("export.htmlOk", "HTML descargado"));
     });
   }
 
   function exportPDF(extra) {
-    if (printLivePaper()) {
+    if (printLivePaper(extra)) {
       toast(t("export.pdfOk", "Abriendo diálogo de impresión (PDF)"));
       return;
     }
     if (!requireFindings(extra)) return;
     ensureDossier().then(function (ok) {
-      if (ok && openDossierWindow(extra, { print: true })) {
-        toast(t("export.pdfOk", "Abriendo diálogo de impresión (PDF)"));
-        return;
-      }
-      fallbackPrint(extra);
+      return ok ? openDossierWindow(extra) : false;
+    }).then(function (opened) {
+      if (opened) toast(t("export.pdfOk", "Abriendo diálogo de impresión (PDF)"));
+      else fallbackPrint(extra);
     });
   }
 
@@ -631,7 +675,7 @@
   function exportEvidence(extra) {
     if (!requireFindings(extra)) return;
     var payload = buildPayload(extra);
-    download(stamp() + "-evidence.json", "application/json", JSON.stringify({
+    download(stamp(extra) + "-evidence.json", "application/json", JSON.stringify({
       engagement: payload.engagement,
       scope: payload.scope,
       generated: payload.generated,
@@ -663,7 +707,7 @@
       toast(t("export.noEngagement", "No hay pasos ni hallazgos para exportar"));
       return;
     }
-    download(stamp() + "-engagement.json", "application/json", JSON.stringify(payload, null, 2));
+    download(stamp(bundle) + "-engagement.json", "application/json", JSON.stringify(payload, null, 2));
     toast(t("export.jsonOk", "JSON descargado"));
   }
 

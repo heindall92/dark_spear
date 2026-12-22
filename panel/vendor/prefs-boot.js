@@ -7,6 +7,8 @@
   h.classList.remove("light", "dark");
   h.classList.add(t);
   h.lang = l;
+  var a = localStorage.getItem("ds-accent");
+  if (/^(crimson|cyan|violet|emerald|amber|graphite)$/.test(a || "")) h.setAttribute("data-accent", a);
   if (localStorage.getItem("ds-sidebar") === "collapsed") {
     h.classList.add("sidebar-collapsed");
   }
