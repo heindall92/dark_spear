@@ -1,0 +1,37 @@
+# Publica la demo en GitHub Pages: el panel con datos inventados, sin motor.
+# Hace falta una vez: Settings → Pages → Source → GitHub Actions.
+name: Demo pública
+
+on:
+  push:
+    branches: [main]
+    paths: ["panel/**", "scripts/build-demo.py", ".github/workflows/demo.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/build-demo.py _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

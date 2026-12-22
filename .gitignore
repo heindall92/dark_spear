@@ -25,3 +25,6 @@ cookies.txt
 # Capturas de diagnóstico manual (no son parte del producto)
 panel/.diag-screenshots/
 scripts/panel-css/node_modules/
+
+# Web de la demo (scripts/build-demo.py)
+_site/

@@ -1,12 +1,14 @@
 /**
  * Modo demo: escaneos inventados para enseñar la consola sin motor.
  * Se entra con ?demo=1 y dura lo que la pestaña. Mientras está activo, ninguna petición sale hacia el motor.
+ * La web pública (scripts/build-demo.py) marca <html data-demo-only>: siempre es demo y no se puede salir.
  * Va justo después de prefs-boot.js, antes de que nadie pida datos.
  */
 (function () {
   "use strict";
-  var FLAG = "ds-demo", STASH = "ds-demo-stash", DAY = 86400, doc = document;
-  var asked = new URLSearchParams(location.search).get("demo");
+  var FLAG = "ds-demo", STASH = "ds-demo-stash", DAY = 86400, doc = document, REPO = "https://github.com/heindall92/dark_spear";
+  var only = doc.documentElement.hasAttribute("data-demo-only");
+  var asked = only ? "1" : new URLSearchParams(location.search).get("demo");
   function L(es, en) { return localStorage.getItem("ds-lang") === "en" ? en : es; }
 
   /** Los datos reales de la pestaña (sesión, hallazgos leídos) se apartan al entrar y vuelven al salir. */
@@ -33,7 +35,7 @@
   }
   if (asked === "1" && !sessionStorage.getItem(FLAG)) enter();
   if (asked === "0" && sessionStorage.getItem(FLAG)) leave();
-  if (asked !== null) {
+  if (/[?&]demo=/.test(location.search)) {
     var url = new URL(location.href);
     url.searchParams.delete("demo");
     history.replaceState(null, "", url);
@@ -148,7 +150,7 @@
   function badge() {
     var slot = doc.querySelector("[data-app-header] [data-help-slot]");
     if (!slot) return;
-    slot.before(make('<a class="ds-demo" href="index.html?demo=0" data-tip="' + L("Los datos son inventados", "The data is made up") + '"><b>Demo</b><span>' + L("Salir", "Exit") + "</span></a>"));
+    slot.before(make('<a class="ds-demo" href="' + (only ? REPO : "index.html?demo=0") + '" data-tip="' + L("Los datos son inventados", "The data is made up") + '"><b>Demo</b><span>' + (only ? L("Código", "Code") : L("Salir", "Exit")) + "</span></a>"));
     doc.documentElement.setAttribute("data-demo", "");
   }
   function pastScans() {
@@ -167,7 +169,7 @@
     if (!form) return;
     note.hidden = false;
     note.innerHTML = L("Puedes rellenar el formulario, pero la demo no lanza escaneos. ", "You can fill in the form, but the demo does not launch scans. ") +
-      '<a class="ds-link" href="https://github.com/heindall92/dark_spear#readme" target="_blank" rel="noopener noreferrer">' + L("Cómo instalar Dark Spear", "How to install Dark Spear") + "</a>";
+      '<a class="ds-link" href="' + REPO + '#readme" target="_blank" rel="noopener noreferrer">' + L("Cómo instalar Dark Spear", "How to install Dark Spear") + "</a>";
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       say(L("La demo no lanza escaneos", "The demo does not launch scans"));

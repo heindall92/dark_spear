@@ -3,7 +3,8 @@
   var TOKEN_KEY = "ds-engine-token";
 
   function page() {
-    return (location.pathname.split("/").pop() || "").toLowerCase();
+    // la raíz del sitio («/», «/dark_spear/») también es el inicio
+    return (location.pathname.split("/").pop() || "index.html").toLowerCase();
   }
 
   function scanDisplayName(s) {

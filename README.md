@@ -20,6 +20,11 @@
 </p>
 
 <p align="center">
+  <a href="https://heindall92.github.io/dark_spear/"><b>Ver la demo en el navegador</b></a><br/>
+  <sub>Datos inventados, sin instalar nada</sub>
+</p>
+
+<p align="center">
 
 https://github.com/user-attachments/assets/1c663f47-4240-4adf-a2bf-fd18078f3828
 
@@ -177,6 +182,8 @@ python3 -m http.server 8090 -d panel    # http://127.0.0.1:8090/index.html?demo=
 ```
 
 Trae cuatro escaneos inventados de dos objetivos, suficientes para recorrer hallazgos, comparación, plan de remediación e informe. La demo dura lo que la pestaña, no se conecta al motor, no lanza escaneos y marca la portada del informe. Tus datos vuelven a su sitio al salir.
+
+La [demo pública](https://heindall92.github.io/dark_spear/) es lo mismo sin el código del motor. `scripts/build-demo.py` la prepara y `.github/workflows/demo.yml` la publica con cada cambio del panel en `main`.
 
 ### Sincronizar el motor hacia el panel
 
